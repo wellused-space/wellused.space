@@ -39,7 +39,8 @@ export interface ScoreRule {
  * - dependents: 20 points across powers of ten up to 10,000.
  * - stars: 10 points across powers of ten up to 10,000.
  * - releases_total: 15 points evenly from 0 to 20 releases, then all.
- * - latest_version: 10 points for a stable 1.0.0 or later.
+ * - latest_version: 10 points for a stable 1.0.0 or later, with two or three
+ *   version parts (an optional leading v is allowed).
  * - yes/no facts: full points for true, none for false.
  */
 export const SCORE_RULES: readonly ScoreRule[] = Object.freeze([
@@ -127,13 +128,6 @@ function formatNumber(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
 
-function displayValue(value: FactValue): string {
-  if (value === null) return "missing";
-  if (typeof value === "boolean") return value ? "true" : "false";
-  if (typeof value === "number") return formatNumber(value);
-  return value;
-}
-
 function plural(
   count: number,
   one: string,
@@ -150,7 +144,7 @@ function ageRule(
   if (typeof value !== "string") {
     return {
       points: 0,
-      text: `The creation date is not known yet (${displayValue(value)}).`,
+      text: "The creation date is not known yet.",
     };
   }
 
@@ -159,7 +153,7 @@ function ageRule(
   if (Number.isNaN(created) || Number.isNaN(asOf)) {
     return {
       points: 0,
-      text: `The creation date could not be read (${value}).`,
+      text: "The creation date could not be read.",
     };
   }
 
@@ -188,15 +182,15 @@ function log10Rule(
       points: 0,
       text:
         rule.id === "dependents"
-          ? "The number of packages that depend on it is not known yet (missing)."
-          : "The number of stars is not known yet (missing).",
+          ? "The number of packages that depend on it is not known yet."
+          : "The number of stars is not known yet.",
     };
   }
 
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return {
       points: 0,
-      text: `The number of ${noun[1]} could not be read (${displayValue(value)}).`,
+      text: `The number of ${noun[1]} could not be read.`,
     };
   }
 
@@ -230,13 +224,13 @@ function linearRule(
   if (value === null) {
     return {
       points: 0,
-      text: "The number of releases is not known yet (missing).",
+      text: "The number of releases is not known yet.",
     };
   }
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return {
       points: 0,
-      text: `The number of releases could not be read (${displayValue(value)}).`,
+      text: "The number of releases could not be read.",
     };
   }
 
@@ -251,7 +245,7 @@ function linearRule(
 }
 
 const SEMVER =
-  /^v?(\d+)\.(\d+)\.(\d+)(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
+  /^v?(\d+)\.(\d+)(?:\.(\d+))?(?:-([0-9A-Za-z.-]+))?(?:\+[0-9A-Za-z.-]+)?$/;
 
 function isStableOneOrLater(version: string): boolean {
   const match = SEMVER.exec(version.trim());
@@ -269,13 +263,13 @@ function versionRule(
   if (value === null) {
     return {
       points: 0,
-      text: "The latest version is not known yet (missing).",
+      text: "The latest version is not known yet.",
     };
   }
   if (typeof value !== "string") {
     return {
       points: 0,
-      text: `The latest version could not be read (${displayValue(value)}).`,
+      text: "The latest version could not be read.",
     };
   }
 
@@ -299,18 +293,18 @@ function booleanRule(
   if (value === true) {
     return {
       points: rule.max_points,
-      text: `It has ${label} (true).`,
+      text: `It has ${label}.`,
     };
   }
   if (value === false) {
     return {
       points: 0,
-      text: `It does not have ${label} yet (false).`,
+      text: `It does not have ${label} yet.`,
     };
   }
   return {
     points: 0,
-    text: `It is not known yet whether it has ${label} (${displayValue(value)}).`,
+    text: `It is not known yet whether it has ${label}.`,
   };
 }
 

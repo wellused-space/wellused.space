@@ -47,7 +47,8 @@ export interface LicenseRule {
  * - license_changes_5y: 10 for none, 5 for one, 0 for two or more, evenly
  *   in between.
  * - last_change_restrictive: 10 when false, and also 10 when it is null
- *   because license_changes_5y is 0 (the license never changed).
+ *   because license_changes_5y is 0 (the license did not change in the last
+ *   five years).
  */
 export const LICENSE_RULES: readonly LicenseRule[] = Object.freeze([
   {
@@ -103,13 +104,6 @@ function formatNumber(value: number): string {
   return String(Math.round(value * 10) / 10);
 }
 
-function displayValue(value: FactValue): string {
-  if (value === null) return "missing";
-  if (typeof value === "boolean") return value ? "true" : "false";
-  if (typeof value === "number") return formatNumber(value);
-  return value;
-}
-
 function booleanRule(
   rule: LicenseRule,
   value: FactValue,
@@ -118,18 +112,18 @@ function booleanRule(
   if (value === true) {
     return {
       points: rule.max_points,
-      text: `It has ${label} (true).`,
+      text: `It has ${label}.`,
     };
   }
   if (value === false) {
     return {
       points: 0,
-      text: `It does not have ${label} yet (false).`,
+      text: `It does not have ${label} yet.`,
     };
   }
   return {
     points: 0,
-    text: `It is not known yet whether it has ${label} (${displayValue(value)}).`,
+    text: `It is not known yet whether it has ${label}.`,
   };
 }
 
@@ -140,26 +134,25 @@ function knownSpdxRule(
   if (value === null) {
     return {
       points: 0,
-      text: "The license of the latest release is not known yet (missing).",
+      text: "The license of the latest release is not known yet.",
     };
   }
   if (typeof value !== "string") {
     return {
       points: 0,
-      text: `The license of the latest release could not be read (${displayValue(value)}).`,
+      text: "The license of the latest release could not be read.",
     };
   }
   const trimmed = value.trim();
   if (trimmed === "" || trimmed.toUpperCase() === "NOASSERTION") {
-    const shown = trimmed === "" ? '""' : value;
     return {
       points: 0,
-      text: `The latest release does not name a known license (${shown}).`,
+      text: "The latest release does not name a known license.",
     };
   }
   return {
     points: rule.max_points,
-    text: `The latest release is under the ${value} license (${value}).`,
+    text: `The latest release is under the ${value} license.`,
   };
 }
 
@@ -170,13 +163,13 @@ function choiceRule(
   if (value === null) {
     return {
       points: 0,
-      text: "The copyleft terms of the license are not known yet (missing).",
+      text: "The copyleft terms of the license are not known yet.",
     };
   }
   if (typeof value !== "string") {
     return {
       points: 0,
-      text: `The copyleft terms of the license could not be read (${displayValue(value)}).`,
+      text: "The copyleft terms of the license could not be read.",
     };
   }
   const choices = rule.choices ?? {};
@@ -184,19 +177,19 @@ function choiceRule(
   if (!known) {
     return {
       points: 0,
-      text: `The copyleft terms are not one of the known kinds (${value}).`,
+      text: "The copyleft terms are not one of the known kinds.",
     };
   }
   const points = choices[value] ?? 0;
   if (value === "none") {
     return {
       points,
-      text: "The license has no copyleft terms (none).",
+      text: "The license has no copyleft terms.",
     };
   }
   return {
     points,
-    text: `The license has ${value} copyleft terms (${value}).`,
+    text: `The license has ${value} copyleft terms.`,
   };
 }
 
@@ -212,13 +205,13 @@ function stepsRule(
   if (value === null) {
     return {
       points: 0,
-      text: "The number of license changes in the last five years is not known yet (missing).",
+      text: "The number of license changes in the last five years is not known yet.",
     };
   }
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return {
       points: 0,
-      text: `The number of license changes could not be read (${displayValue(value)}).`,
+      text: "The number of license changes could not be read.",
     };
   }
 
@@ -236,18 +229,18 @@ function stepsRule(
   if (count === 0) {
     return {
       points,
-      text: "The license has not changed in the last five years (0).",
+      text: "The license has not changed in the last five years.",
     };
   }
   if (count === 1) {
     return {
       points,
-      text: "The license changed once in the last five years (1).",
+      text: "The license changed once in the last five years.",
     };
   }
   return {
     points,
-    text: `The license changed ${shown} times in the last five years (${shown}).`,
+    text: `The license changed ${shown} times in the last five years.`,
   };
 }
 
@@ -259,13 +252,13 @@ function restrictiveRule(
   if (value === false) {
     return {
       points: rule.max_points,
-      text: "The last license change did not tighten the terms (false).",
+      text: "The last license change did not tighten the terms.",
     };
   }
   if (value === true) {
     return {
       points: 0,
-      text: "The last license change tightened the terms (true).",
+      text: "The last license change tightened the terms.",
     };
   }
   if (value === null) {
@@ -275,18 +268,18 @@ function restrictiveRule(
     if (dependency !== undefined && changes === 0) {
       return {
         points: rule.max_points,
-        text: "The license has never changed, so there is no restrictive change (0).",
+        text: "The license has not changed in the last five years, so there is no restrictive change.",
         fact_ids: [dependency],
       };
     }
     return {
       points: 0,
-      text: "It is not known yet whether the last license change was restrictive (missing).",
+      text: "It is not known yet whether the last license change was restrictive.",
     };
   }
   return {
     points: 0,
-    text: `It could not be read whether the last license change was restrictive (${displayValue(value)}).`,
+    text: "It could not be read whether the last license change was restrictive.",
   };
 }
 
@@ -310,9 +303,9 @@ function evaluateRule(
 }
 
 /**
- * A null `last_change_restrictive` with zero changes in five years is not a
- * missing fact: it means the license never changed. Such a fact is left out
- * of the answer so it is not listed as missing.
+ * A null `last_change_restrictive` with zero changes in the last five years
+ * is not a missing fact: it means the license did not change in that time.
+ * Such a fact is left out of the answer so it is not listed as missing.
  */
 export function normalizeLicenseFacts(facts: readonly Fact[]): Fact[] {
   let neverChanged = false;

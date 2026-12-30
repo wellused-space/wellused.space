@@ -129,18 +129,62 @@ describe("licenseAnswer", () => {
       }),
       asOf,
     );
-    expect(reasonFor(answer.reasons, "spdx_id").text).toContain("GPL-3.0");
-    expect(reasonFor(answer.reasons, "copyleft").text).toContain("strong");
-    expect(reasonFor(answer.reasons, "license_changes_5y").text).toContain("1");
-    expect(reasonFor(answer.reasons, "last_change_restrictive").text).toContain(
-      "true",
+    expect(reasonFor(answer.reasons, "spdx_id").text).toBe(
+      "The latest release is under the GPL-3.0 license.",
     );
-    expect(reasonFor(answer.reasons, "has_license_file").text).toContain("true");
-    expect(reasonFor(answer.reasons, "osi_approved").text).toContain("true");
+    expect(reasonFor(answer.reasons, "copyleft").text).toBe(
+      "The license has strong copyleft terms.",
+    );
+    expect(reasonFor(answer.reasons, "license_changes_5y").text).toBe(
+      "The license changed once in the last five years.",
+    );
+    expect(reasonFor(answer.reasons, "last_change_restrictive").text).toBe(
+      "The last license change tightened the terms.",
+    );
+    expect(reasonFor(answer.reasons, "has_license_file").text).toBe(
+      "It has a license file.",
+    );
+    expect(reasonFor(answer.reasons, "osi_approved").text).toBe(
+      "It has OSI approval.",
+    );
     for (const reason of answer.reasons) {
       expect(reason.text.trim().length).toBeGreaterThan(0);
       expect(reason.text.endsWith(".")).toBe(true);
+      expect(reason.text).not.toContain("(");
     }
+  });
+
+  it("says no, unknown and the last five years in plain words", () => {
+    const answer = licenseAnswer(
+      project,
+      makeFacts({
+        has_license_file: false,
+        osi_approved: null,
+        spdx_id: "NOASSERTION",
+        copyleft: "none",
+        license_changes_5y: 0,
+        last_change_restrictive: null,
+      }),
+      asOf,
+    );
+    expect(reasonFor(answer.reasons, "has_license_file").text).toBe(
+      "It does not have a license file yet.",
+    );
+    expect(reasonFor(answer.reasons, "osi_approved").text).toBe(
+      "It is not known yet whether it has OSI approval.",
+    );
+    expect(reasonFor(answer.reasons, "spdx_id").text).toBe(
+      "The latest release does not name a known license.",
+    );
+    expect(reasonFor(answer.reasons, "copyleft").text).toBe(
+      "The license has no copyleft terms.",
+    );
+    expect(reasonFor(answer.reasons, "license_changes_5y").text).toBe(
+      "The license has not changed in the last five years.",
+    );
+    expect(reasonFor(answer.reasons, "last_change_restrictive").text).toBe(
+      "The license has not changed in the last five years, so there is no restrictive change.",
+    );
   });
 });
 

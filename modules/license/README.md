@@ -15,7 +15,7 @@ All limits and points live in one table in [`src/rules.ts`](src/rules.ts).
 | OSI approved | `osi_approved` | 25 | All for true, none for false |
 | Copyleft | `copyleft` | 20 | 20 for none, 14 for weak, 7 for strong, 3 for network |
 | License changes | `license_changes_5y` | 10 | 10 for 0, 5 for 1, 0 for 2 or more, evenly in between |
-| Restrictive change | `last_change_restrictive` | 10 | All for false; also all for `null` when the license never changed |
+| Restrictive change | `last_change_restrictive` | 10 | All for false; also all for `null` when the license did not change in the last five years |
 | **Total** | | **100** | |
 
 If less than half of all points can be reached because facts are missing, the answer has no number (`null`) and lists what is missing.

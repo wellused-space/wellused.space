@@ -128,11 +128,33 @@ describe("scoreAnswer", () => {
     const answer = scoreAnswer(project, makeFacts(), asOf);
     expect(reasonFor(answer.reasons, "stars").text).toContain("50000");
     expect(reasonFor(answer.reasons, "latest_version").text).toContain("v2.3.1");
-    expect(reasonFor(answer.reasons, "has_readme").text).toContain("true");
+    expect(reasonFor(answer.reasons, "has_readme").text).toBe("It has a README.");
     for (const reason of answer.reasons) {
       expect(reason.text.trim().length).toBeGreaterThan(0);
       expect(reason.text.endsWith(".")).toBe(true);
+      expect(reason.text).not.toContain("(");
     }
+  });
+
+  it("says yes, no and unknown in plain words", () => {
+    const answer = scoreAnswer(
+      project,
+      makeFacts({
+        has_readme: false,
+        has_docs: null,
+        has_changelog: true,
+      }),
+      asOf,
+    );
+    expect(reasonFor(answer.reasons, "has_readme").text).toBe(
+      "It does not have a README yet.",
+    );
+    expect(reasonFor(answer.reasons, "has_docs").text).toBe(
+      "It is not known yet whether it has documentation.",
+    );
+    expect(reasonFor(answer.reasons, "has_changelog").text).toBe(
+      "It has a changelog.",
+    );
   });
 });
 
@@ -178,6 +200,11 @@ describe("each step", () => {
     expect(pointsFor({ latest_version: "1.0.0" }, "latest_version")).toBe(10);
     expect(pointsFor({ latest_version: "1.0.0+build.5" }, "latest_version")).toBe(10);
     expect(pointsFor({ latest_version: "v2.3.1" }, "latest_version")).toBe(10);
+    expect(pointsFor({ latest_version: "18.04" }, "latest_version")).toBe(10);
+    expect(pointsFor({ latest_version: "v2.1" }, "latest_version")).toBe(10);
+    expect(pointsFor({ latest_version: "2.1" }, "latest_version")).toBe(10);
+    expect(pointsFor({ latest_version: "0.9" }, "latest_version")).toBe(0);
+    expect(pointsFor({ latest_version: "2.1-beta.1" }, "latest_version")).toBe(0);
     expect(pointsFor({ latest_version: "not a version" }, "latest_version")).toBe(0);
   });
 

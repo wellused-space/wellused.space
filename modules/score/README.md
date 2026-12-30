@@ -14,7 +14,7 @@ All limits and points live in one table in [`src/rules.ts`](src/rules.ts).
 | Dependents | `dependents` | 20 | Even across powers of ten, all at 10,000 |
 | Stars | `stars` | 10 | Even across powers of ten, all at 10,000 |
 | Releases | `releases_total` | 15 | Even from 0 to 20 releases, then all |
-| Stable release | `latest_version` | 10 | All for a stable 1.0.0 or later, none before |
+| Stable release | `latest_version` | 10 | All for a stable 1.0.0 or later (two or three version parts, optional `v`), none before |
 | README | `has_readme` | 5 | All for true, none for false |
 | Docs | `has_docs` | 8 | All for true, none for false |
 | Contributing | `has_contributing` | 4 | All for true, none for false |
