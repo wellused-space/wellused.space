@@ -1,0 +1,158 @@
+protocol_id: solo
+name: Well Used
+version: 1.0.0
+modes:
+- mode_id: producer
+  name: Producer Mode
+  tools:
+  - edit
+  - write
+  - decide
+  - dispatch
+  - test
+  - validate
+  - review
+  - approve
+  - commit
+  - merge
+  - pr
+  - plan
+  - queue
+  - read
+  auto_merge: true
+  concurrency: 2
+  validators:
+  - security
+  - architecture
+  - quality
+  - meta-spec
+  - acceptance
+  transitions: {}
+validators:
+- validator_id: security
+  validator_type: security
+  evaluation_phase: pre_execute
+  check_tool_access: true
+  tools:
+  - read_file
+  - list_files
+  criteria:
+  - API keys and secrets never appear in source code, logs, addresses or error answers. A key is
+    stored only as a hash and shown once, in the answer that creates it.
+  - Every route except sign-in and the public pages checks the key, the module and the limit
+    before it does anything else.
+  - A project name from a request is checked for its form before it is used in an address or a query.
+    Queries use bound parameters.
+  - No name, account or email address of a maintainer is stored or shown.
+  - The change follows the written decisions in docs/decisions/.
+- validator_id: architecture
+  validator_type: architecture
+  evaluation_phase: pre_execute
+  scope: wave
+  tools:
+  - read_file
+  - list_files
+  criteria:
+  - A module does not import another module or the platform. It may import packages/contract.
+  - A calculation is a pure function. It does not read the clock, the network or a random value.
+  - Reading a source is behind an interface, and tests use saved examples without a network.
+  - Limits, addresses and periods are settings and not numbers in the code.
+  - The change follows the written decisions in docs/decisions/.
+- validator_id: quality
+  validator_type: quality
+  evaluation_phase: post_execute
+  # Failed tests go back to the coder within the recovery limit, and they
+  # still block when they keep failing.
+  severity_cap: "blocker"
+  tooling:
+    test_command: (test -d node_modules/vitest || npm ci --no-audit --no-fund) && npm run types && npm test
+    timeout: 600
+  criteria:
+  - The change follows the written decisions in docs/decisions/.
+- validator_id: meta-spec
+  validator_type: architecture
+  evaluation_phase: pre_execute
+  judges_spec: true
+  severity_cap: warn
+  criteria:
+  - The task spec must define INTENT and CONSTRAINTS — what to build and the boundaries
+    it must respect — and leave implementation decisions to the coder. A spec describes
+    behavior and contracts; it does not transcribe the implementation.
+  - 'ALLOWED in a spec (these are constraints, not implementation): function and method
+    signatures, exported names, type and interface shapes, behavioral requirements
+    (what it must do, what inputs it must reject), hard constraints (algorithm choice
+    such as HS256, framework limits, dependency restrictions), specific required values
+    that are genuine requirements (e.g. a 7-day expiry, a max-age), acceptance criteria,
+    and occasional short code hints that clarify a constraint.'
+  - 'PROHIBITED in a spec (this is the coder''s job): literal function bodies, transcribed
+    implementation logic, exact statement-by-statement code the coder should author,
+    regex literals and exact API-call sequences presented as the implementation, and
+    any spec that leaves the coder no implementation decisions to make.'
+  - 'Guideline for judgment: if more than roughly 40% of the spec is literal implementation
+    code rather than intent, contracts, and constraints, the spec is code-prescriptive
+    and must be rejected as a blocker. The orchestrator must re-issue the task as
+    intent plus constraints, not as transcribed code.'
+  - A correctly-scoped spec leaves the coder room to author the implementation while
+    still being unambiguous about what 'done' means. Reject specs that read as code
+    wearing a spec's clothes.
+  - The change follows the written decisions in docs/decisions/.
+- validator_id: acceptance
+  validator_type: acceptance
+  evaluation_phase: post_execute
+  severity_cap: warn
+  tools:
+  - read_file
+  - read_file_lines
+  - list_files
+  - git_show
+  - git_log
+  - read_diff_between_refs
+  criteria:
+  - Judge the produced artifacts against the acceptance criteria in the task spec.
+    A criterion that is verifiable from the tree and unmet is a warn; a criterion
+    that cannot be verified from the tree (device behaviour, human judgement) is uncheckable
+    and never a finding.
+  - The change follows the written decisions in docs/decisions/.
+disagreement_policy: majority
+modules:
+- module_id: "platform"
+  paths: ["platform/**"]
+  decisions_path: "docs/decisions"
+  tooling:
+    test_command: "npx vitest run platform"
+- module_id: "contract"
+  paths: ["packages/contract/**"]
+  decisions_path: "docs/decisions"
+  tooling:
+    test_command: "npx vitest run packages/contract"
+- module_id: "score"
+  paths: ["modules/score/**"]
+  decisions_path: "docs/decisions"
+  tooling:
+    test_command: "npx vitest run modules/score"
+- module_id: "security"
+  paths: ["modules/security/**"]
+  decisions_path: "docs/decisions"
+  tooling:
+    test_command: "npx vitest run modules/security"
+- module_id: "license"
+  paths: ["modules/license/**"]
+  decisions_path: "docs/decisions"
+  tooling:
+    test_command: "npx vitest run modules/license"
+- module_id: "upkeep"
+  paths: ["modules/upkeep/**"]
+  decisions_path: "docs/decisions"
+  tooling:
+    test_command: "npx vitest run modules/upkeep"
+initial_mode: producer
+execution:
+  max_recovery_depth: 3
+  delivery: local_merge
+queue:
+  non_blocking: false
+  parallel_runs: 1
+write_allowed_prefixes:
+- .snodo/
+protected_paths: []
+global_constraints: []
