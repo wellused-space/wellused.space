@@ -53,7 +53,8 @@ validators:
   - read_file
   - list_files
   criteria:
-  - A module does not import another module or the platform. It may import packages/contract.
+  - A module does not import another module or the platform. It may import packages/contract and
+    packages/sources.
   - A calculation is a pure function. It does not read the clock, the network or a random value.
   - Reading a source is behind an interface, and tests use saved examples without a network.
   - Limits, addresses and periods are settings and not numbers in the code.
@@ -125,6 +126,11 @@ modules:
   decisions_path: "docs/decisions"
   tooling:
     test_command: "npx vitest run packages/contract"
+- module_id: "sources"
+  paths: ["packages/sources/**"]
+  decisions_path: "docs/decisions"
+  tooling:
+    test_command: "npx vitest run packages/sources"
 - module_id: "score"
   paths: ["modules/score/**"]
   decisions_path: "docs/decisions"
