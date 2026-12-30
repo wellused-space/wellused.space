@@ -1,0 +1,16 @@
+intent: Each of the four modules turns facts about a project into a number with its reasons, in one shared shape.
+name: first-answers
+waves:
+- depends_on: []
+  id: 1
+  tasks:
+  - 1.1_the_shape_of_an_answer
+  - 1.2_what_changed_since_last_time
+- depends_on:
+  - 1
+  id: 2
+  tasks:
+  - 2.1_how_mature
+  - 2.2_how_secure
+  - 2.3_can_we_use_it
+  - 2.4_is_somebody_looking_after_it
