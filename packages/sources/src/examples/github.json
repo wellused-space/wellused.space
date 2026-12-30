@@ -1,0 +1,1216 @@
+{
+  "project": {
+    "host": "github.com",
+    "owner": "hashicorp",
+    "name": "terraform"
+  },
+  "captured_at": "2026-12-30T22:55:00.000Z",
+  "repo": {
+    "created_at": "2014-03-13T22:25:48Z",
+    "pushed_at": "2026-12-30T00:05:24Z",
+    "archived": false,
+    "stargazers_count": 50691,
+    "default_branch": "main",
+    "homepage": "http://developer.hashicorp.com/terraform"
+  },
+  "releases": [
+    {
+      "tag_name": "v1.17.3",
+      "published_at": "2026-12-02T13:43:10Z",
+      "prerelease": false
+    },
+    {
+      "tag_name": "v1.17.2",
+      "published_at": "2026-11-11T11:56:51Z",
+      "prerelease": false
+    },
+    {
+      "tag_name": "v1.17.1",
+      "published_at": "2026-10-28T18:02:22Z",
+      "prerelease": false
+    },
+    {
+      "tag_name": "v1.16.7",
+      "published_at": "2026-10-22T09:30:19Z",
+      "prerelease": false
+    },
+    {
+      "tag_name": "v1.17.0",
+      "published_at": "2026-10-21T17:32:54Z",
+      "prerelease": false
+    }
+  ],
+  "community_profile": {
+    "files": {
+      "readme": {
+        "present": true
+      },
+      "contributing": {
+        "present": true
+      },
+      "license": {
+        "spdx_id": "NOASSERTION"
+      }
+    }
+  },
+  "contents": [
+    {
+      "name": ".changes",
+      "type": "dir",
+      "path": ".changes"
+    },
+    {
+      "name": ".changie.yaml",
+      "type": "file",
+      "path": ".changie.yaml"
+    },
+    {
+      "name": ".copywrite.hcl",
+      "type": "file",
+      "path": ".copywrite.hcl"
+    },
+    {
+      "name": ".git-blame-ignore-revs",
+      "type": "file",
+      "path": ".git-blame-ignore-revs"
+    },
+    {
+      "name": ".github",
+      "type": "dir",
+      "path": ".github"
+    },
+    {
+      "name": ".gitignore",
+      "type": "file",
+      "path": ".gitignore"
+    },
+    {
+      "name": ".go-version",
+      "type": "file",
+      "path": ".go-version"
+    },
+    {
+      "name": ".release",
+      "type": "dir",
+      "path": ".release"
+    },
+    {
+      "name": ".tfdev",
+      "type": "file",
+      "path": ".tfdev"
+    },
+    {
+      "name": "BUGPROCESS.md",
+      "type": "file",
+      "path": "BUGPROCESS.md"
+    },
+    {
+      "name": "BUILDING.md",
+      "type": "file",
+      "path": "BUILDING.md"
+    },
+    {
+      "name": "CHANGELOG.md",
+      "type": "file",
+      "path": "CHANGELOG.md"
+    },
+    {
+      "name": "CODEOWNERS",
+      "type": "file",
+      "path": "CODEOWNERS"
+    },
+    {
+      "name": "Dockerfile",
+      "type": "file",
+      "path": "Dockerfile"
+    },
+    {
+      "name": "LICENSE",
+      "type": "file",
+      "path": "LICENSE"
+    },
+    {
+      "name": "Makefile",
+      "type": "file",
+      "path": "Makefile"
+    },
+    {
+      "name": "README.md",
+      "type": "file",
+      "path": "README.md"
+    },
+    {
+      "name": "build.Dockerfile",
+      "type": "file",
+      "path": "build.Dockerfile"
+    },
+    {
+      "name": "catalog-info.yaml",
+      "type": "file",
+      "path": "catalog-info.yaml"
+    },
+    {
+      "name": "checkpoint.go",
+      "type": "file",
+      "path": "checkpoint.go"
+    },
+    {
+      "name": "commands.go",
+      "type": "file",
+      "path": "commands.go"
+    },
+    {
+      "name": "docs",
+      "type": "dir",
+      "path": "docs"
+    },
+    {
+      "name": "experiments.go",
+      "type": "file",
+      "path": "experiments.go"
+    },
+    {
+      "name": "go.mod",
+      "type": "file",
+      "path": "go.mod"
+    },
+    {
+      "name": "go.sum",
+      "type": "file",
+      "path": "go.sum"
+    },
+    {
+      "name": "help.go",
+      "type": "file",
+      "path": "help.go"
+    },
+    {
+      "name": "internal",
+      "type": "dir",
+      "path": "internal"
+    },
+    {
+      "name": "main.go",
+      "type": "file",
+      "path": "main.go"
+    },
+    {
+      "name": "main_test.go",
+      "type": "file",
+      "path": "main_test.go"
+    },
+    {
+      "name": "provider_source.go",
+      "type": "file",
+      "path": "provider_source.go"
+    },
+    {
+      "name": "scripts",
+      "type": "dir",
+      "path": "scripts"
+    },
+    {
+      "name": "signal_unix.go",
+      "type": "file",
+      "path": "signal_unix.go"
+    },
+    {
+      "name": "signal_windows.go",
+      "type": "file",
+      "path": "signal_windows.go"
+    },
+    {
+      "name": "staticcheck.conf",
+      "type": "file",
+      "path": "staticcheck.conf"
+    },
+    {
+      "name": "telemetry.go",
+      "type": "file",
+      "path": "telemetry.go"
+    },
+    {
+      "name": "telemetry_test.go",
+      "type": "file",
+      "path": "telemetry_test.go"
+    },
+    {
+      "name": "testing",
+      "type": "dir",
+      "path": "testing"
+    },
+    {
+      "name": "tools",
+      "type": "dir",
+      "path": "tools"
+    },
+    {
+      "name": "version.go",
+      "type": "file",
+      "path": "version.go"
+    },
+    {
+      "name": "version",
+      "type": "dir",
+      "path": "version"
+    },
+    {
+      "name": "website",
+      "type": "dir",
+      "path": "website"
+    },
+    {
+      "name": "working_dir.go",
+      "type": "file",
+      "path": "working_dir.go"
+    }
+  ],
+  "github_contents": [
+    {
+      "name": "CODE_OF_CONDUCT.md",
+      "type": "file",
+      "path": ".github/CODE_OF_CONDUCT.md"
+    },
+    {
+      "name": "CONTRIBUTING.md",
+      "type": "file",
+      "path": ".github/CONTRIBUTING.md"
+    },
+    {
+      "name": "ISSUE_TEMPLATE",
+      "type": "dir",
+      "path": ".github/ISSUE_TEMPLATE"
+    },
+    {
+      "name": "SUPPORT.md",
+      "type": "file",
+      "path": ".github/SUPPORT.md"
+    },
+    {
+      "name": "actions",
+      "type": "dir",
+      "path": ".github/actions"
+    },
+    {
+      "name": "dependabot.yml",
+      "type": "file",
+      "path": ".github/dependabot.yml"
+    },
+    {
+      "name": "pull_request_template.md",
+      "type": "file",
+      "path": ".github/pull_request_template.md"
+    },
+    {
+      "name": "scripts",
+      "type": "dir",
+      "path": ".github/scripts"
+    },
+    {
+      "name": "workflows",
+      "type": "dir",
+      "path": ".github/workflows"
+    }
+  ],
+  "docs_contents": [
+    {
+      "name": "README.md",
+      "type": "file",
+      "path": "docs/README.md"
+    },
+    {
+      "name": "architecture.md",
+      "type": "file",
+      "path": "docs/architecture.md"
+    },
+    {
+      "name": "debugging-configs",
+      "type": "dir",
+      "path": "docs/debugging-configs"
+    },
+    {
+      "name": "debugging.md",
+      "type": "file",
+      "path": "docs/debugging.md"
+    },
+    {
+      "name": "dependency-upgrades.md",
+      "type": "file",
+      "path": "docs/dependency-upgrades.md"
+    },
+    {
+      "name": "destroying.md",
+      "type": "file",
+      "path": "docs/destroying.md"
+    },
+    {
+      "name": "images",
+      "type": "dir",
+      "path": "docs/images"
+    },
+    {
+      "name": "planning-behaviors.md",
+      "type": "file",
+      "path": "docs/planning-behaviors.md"
+    },
+    {
+      "name": "plugin-protocol",
+      "type": "dir",
+      "path": "docs/plugin-protocol"
+    },
+    {
+      "name": "resource-instance-change-lifecycle.md",
+      "type": "file",
+      "path": "docs/resource-instance-change-lifecycle.md"
+    },
+    {
+      "name": "unicode.md",
+      "type": "file",
+      "path": "docs/unicode.md"
+    }
+  ],
+  "license": {
+    "path": "LICENSE",
+    "license": {
+      "spdx_id": "NOASSERTION"
+    }
+  },
+  "license_history_commits": [
+    {
+      "sha": "f3658552eaa7c3646cd7bfd70dc21fd8ee5348b4",
+      "author": {
+        "id": 24372051
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-03-17T12:16:03Z"
+        }
+      }
+    },
+    {
+      "sha": "6701fa9513bf72fa9402a73dfde229de88b31412",
+      "author": {
+        "id": 82989873
+      },
+      "commit": {
+        "committer": {
+          "date": "2023-11-28T16:14:14Z"
+        }
+      }
+    },
+    {
+      "sha": "dcee05d198de6d992057b7ca7556a36f37c35a41",
+      "author": null,
+      "commit": {
+        "committer": {
+          "date": "2022-10-12T17:36:01Z"
+        }
+      }
+    }
+  ],
+  "licenses_at": {
+    "f3658552eaa7c3646cd7bfd70dc21fd8ee5348b4": {
+      "path": "LICENSE",
+      "license": {
+        "spdx_id": "NOASSERTION"
+      }
+    },
+    "6701fa9513bf72fa9402a73dfde229de88b31412": {
+      "path": "LICENSE",
+      "license": {
+        "spdx_id": "NOASSERTION"
+      }
+    },
+    "dcee05d198de6d992057b7ca7556a36f37c35a41": {
+      "path": "LICENSE",
+      "license": {
+        "spdx_id": "MPL-2.0"
+      }
+    }
+  },
+  "commits_90d": [
+    {
+      "sha": "ff79b3b490ca06ec4acc0003212f46a0e89c9008",
+      "author": {
+        "id": 115650339
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-12-08T14:01:36Z"
+        }
+      }
+    },
+    {
+      "sha": "f86cb2b3f230cdd619ec9e7567a0a8ba70c566cf",
+      "author": {
+        "id": 40821565
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-12-08T09:13:18Z"
+        }
+      }
+    },
+    {
+      "sha": "05569c58bd893553000e25631e921799d40f3363",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-12-07T13:05:21Z"
+        }
+      }
+    },
+    {
+      "sha": "443ebd734f18bd3a2344e66ed6cadc5de184c6a4",
+      "author": {
+        "id": 49699333
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-12-01T10:36:24Z"
+        }
+      }
+    },
+    {
+      "sha": "8fe1401433006875e617dfc4b6a4ac37feae17a7",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-27T11:02:00Z"
+        }
+      }
+    },
+    {
+      "sha": "b07e3171bff445f459e8ccfbc4b42ae50ac78114",
+      "author": {
+        "id": 287584
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-26T16:44:29Z"
+        }
+      }
+    },
+    {
+      "sha": "4fb3ea07069d226f89dd8f4d48af897c5e1cf976",
+      "author": {
+        "id": 287584
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-26T12:47:21Z"
+        }
+      }
+    },
+    {
+      "sha": "3339d851570b4673f29815cd3f56642fa9a49e84",
+      "author": {
+        "id": 287584
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-26T11:42:23Z"
+        }
+      }
+    },
+    {
+      "sha": "25c59536cbc412c7d4899a8ecfb307309712b857",
+      "author": {
+        "id": 287584
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-26T02:27:44Z"
+        }
+      }
+    },
+    {
+      "sha": "a12720768f866b7e919ad2f454d897c87eb809a1",
+      "author": {
+        "id": 287584
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-26T02:20:33Z"
+        }
+      }
+    },
+    {
+      "sha": "279a0c2487913cb700da99fd5077d8ef7d486f04",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-25T15:07:51Z"
+        }
+      }
+    },
+    {
+      "sha": "56460311b6e44907fca96cbe73a443e396259764",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-24T18:52:43Z"
+        }
+      }
+    },
+    {
+      "sha": "2a1f0dad5a56d7c4109d43d5669b396829851588",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-23T12:00:38Z"
+        }
+      }
+    },
+    {
+      "sha": "87c4c161974250f91900fae474511c625ad1566e",
+      "author": {
+        "id": 45985
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-23T10:11:35Z"
+        }
+      }
+    },
+    {
+      "sha": "226d4b2a4ff36c33de8b417245d8bae0dd3f4c1d",
+      "author": {
+        "id": 45985
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-23T10:11:35Z"
+        }
+      }
+    }
+  ],
+  "commits_1y": [
+    {
+      "sha": "ff79b3b490ca06ec4acc0003212f46a0e89c9008",
+      "author": {
+        "id": 115650339
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-12-08T14:01:36Z"
+        }
+      }
+    },
+    {
+      "sha": "f86cb2b3f230cdd619ec9e7567a0a8ba70c566cf",
+      "author": {
+        "id": 40821565
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-12-08T09:13:18Z"
+        }
+      }
+    },
+    {
+      "sha": "05569c58bd893553000e25631e921799d40f3363",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-12-07T13:05:21Z"
+        }
+      }
+    },
+    {
+      "sha": "443ebd734f18bd3a2344e66ed6cadc5de184c6a4",
+      "author": {
+        "id": 49699333
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-12-01T10:36:24Z"
+        }
+      }
+    },
+    {
+      "sha": "8fe1401433006875e617dfc4b6a4ac37feae17a7",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-27T11:02:00Z"
+        }
+      }
+    },
+    {
+      "sha": "b07e3171bff445f459e8ccfbc4b42ae50ac78114",
+      "author": {
+        "id": 287584
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-26T16:44:29Z"
+        }
+      }
+    },
+    {
+      "sha": "4fb3ea07069d226f89dd8f4d48af897c5e1cf976",
+      "author": {
+        "id": 287584
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-26T12:47:21Z"
+        }
+      }
+    },
+    {
+      "sha": "3339d851570b4673f29815cd3f56642fa9a49e84",
+      "author": {
+        "id": 287584
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-26T11:42:23Z"
+        }
+      }
+    },
+    {
+      "sha": "25c59536cbc412c7d4899a8ecfb307309712b857",
+      "author": {
+        "id": 287584
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-26T02:27:44Z"
+        }
+      }
+    },
+    {
+      "sha": "a12720768f866b7e919ad2f454d897c87eb809a1",
+      "author": {
+        "id": 287584
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-26T02:20:33Z"
+        }
+      }
+    },
+    {
+      "sha": "279a0c2487913cb700da99fd5077d8ef7d486f04",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-25T15:07:51Z"
+        }
+      }
+    },
+    {
+      "sha": "56460311b6e44907fca96cbe73a443e396259764",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-24T18:52:43Z"
+        }
+      }
+    },
+    {
+      "sha": "2a1f0dad5a56d7c4109d43d5669b396829851588",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-23T12:00:38Z"
+        }
+      }
+    },
+    {
+      "sha": "87c4c161974250f91900fae474511c625ad1566e",
+      "author": {
+        "id": 45985
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-23T10:11:35Z"
+        }
+      }
+    },
+    {
+      "sha": "226d4b2a4ff36c33de8b417245d8bae0dd3f4c1d",
+      "author": {
+        "id": 45985
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-23T10:11:35Z"
+        }
+      }
+    },
+    {
+      "sha": "80e6fc2811a0cee0a4f16a92d37622bb8b8aa13c",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-20T20:27:02Z"
+        }
+      }
+    },
+    {
+      "sha": "cefb61b7a96f9bc1a1bb2ea6d04b68afab67cc76",
+      "author": {
+        "id": 233815523
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-19T22:01:41Z"
+        }
+      }
+    },
+    {
+      "sha": "19b17fff16b04f9056c688c8c53f647f92113ea6",
+      "author": {
+        "id": 233815523
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-19T21:54:53Z"
+        }
+      }
+    },
+    {
+      "sha": "23b6b095513ae454badd8a67b45e83317fd69098",
+      "author": {
+        "id": 233815523
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-19T21:54:53Z"
+        }
+      }
+    },
+    {
+      "sha": "b724b175783c1316919566c2835f279775f42f5d",
+      "author": {
+        "id": 233815523
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-19T21:54:53Z"
+        }
+      }
+    },
+    {
+      "sha": "c1c1dc449edbf0da2d7321a8932dc399c5976f70",
+      "author": {
+        "id": 233815523
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-19T21:54:53Z"
+        }
+      }
+    },
+    {
+      "sha": "2577b809fae980513a1a83cba2956eed85e7023c",
+      "author": {
+        "id": 6210214
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-19T19:22:34Z"
+        }
+      }
+    },
+    {
+      "sha": "a1246154d166f0647e398b823f0d9a3b9b64e920",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-17T15:22:45Z"
+        }
+      }
+    },
+    {
+      "sha": "6c2cf5e0c406de3d829db4bbb22bfde4c9a6ecc6",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-17T14:30:05Z"
+        }
+      }
+    },
+    {
+      "sha": "27bad26a5b98cd56a306169062ec6506b05a324a",
+      "author": {
+        "id": 6210214
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-17T13:14:54Z"
+        }
+      }
+    },
+    {
+      "sha": "b3fb138b1543722ac0b9680c21bf69172d08bb39",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-16T20:37:29Z"
+        }
+      }
+    },
+    {
+      "sha": "38e10efa74bb8bcb5a54232e81d60be8ca8e0fdf",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-16T18:21:05Z"
+        }
+      }
+    },
+    {
+      "sha": "68c46fb7d76da533688c55c3b89efa2233ee8373",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-16T17:10:29Z"
+        }
+      }
+    },
+    {
+      "sha": "c4e94ed75fdb0d331eaf6b16ac45e00b91614fa6",
+      "author": {
+        "id": 2613581
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-16T16:11:16Z"
+        }
+      }
+    },
+    {
+      "sha": "726ba11b6c98a42dd347ba4712c8590bc25f532f",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-16T14:11:20Z"
+        }
+      }
+    },
+    {
+      "sha": "7b84310330992a8c9784d96e588f0386eb2353a0",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-13T14:44:37Z"
+        }
+      }
+    },
+    {
+      "sha": "2cf4bab678638769b5e65889fec6edfa373a9f76",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-13T10:54:55Z"
+        }
+      }
+    },
+    {
+      "sha": "847f6cdedf4feaf4c282f673b0db2c10f6d17e63",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-12T16:28:15Z"
+        }
+      }
+    },
+    {
+      "sha": "58ddefdd415ac153a683fcdb1eb94b2e1a8188c7",
+      "author": {
+        "id": 287584
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-12T16:26:30Z"
+        }
+      }
+    },
+    {
+      "sha": "4a7d3d7460645f8b5ebd4750bf902272ad6c424c",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-11T22:56:08Z"
+        }
+      }
+    },
+    {
+      "sha": "a26cffcd5a6b280fb7816fbb290d6e83675d8998",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-11T15:42:25Z"
+        }
+      }
+    },
+    {
+      "sha": "3a203d33e9f440c351e3df31e7082ff6f71eab14",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-11T15:41:09Z"
+        }
+      }
+    },
+    {
+      "sha": "e28336be101b369f38793debdac1a36564273e36",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-11T15:31:47Z"
+        }
+      }
+    },
+    {
+      "sha": "8f4a3b99ab59d720caf31a75c3a65b0e32ec0407",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-11T15:30:30Z"
+        }
+      }
+    },
+    {
+      "sha": "bad6259dfdce138f7a2f2b499bd854b3d273e56a",
+      "author": {
+        "id": 15078782
+      },
+      "commit": {
+        "committer": {
+          "date": "2026-11-11T15:29:24Z"
+        }
+      }
+    }
+  ],
+  "graphql": {
+    "data": {
+      "repository": {
+        "releases": {
+          "totalCount": 454
+        },
+        "issues": {
+          "nodes": [
+            {
+              "createdAt": "2026-12-30T16:15:20Z",
+              "author": {
+                "id": "287584"
+              },
+              "comments": {
+                "nodes": [
+                  {
+                    "createdAt": "2026-12-30T16:53:05Z",
+                    "author": {
+                      "id": "167797052"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "createdAt": "2026-12-30T12:17:35Z",
+              "author": {
+                "id": "20676316"
+              },
+              "comments": {
+                "nodes": [
+                  {
+                    "createdAt": "2026-12-30T18:56:09Z",
+                    "author": {
+                      "id": "57712"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "createdAt": "2026-12-28T23:31:41Z",
+              "author": {
+                "id": "76226284"
+              },
+              "comments": {
+                "nodes": [
+                  {
+                    "createdAt": "2026-12-29T00:14:35Z",
+                    "author": {
+                      "id": "10077457"
+                    }
+                  },
+                  {
+                    "createdAt": "2026-12-29T14:48:34Z",
+                    "author": {
+                      "id": "19194233"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "createdAt": "2026-12-28T20:18:46Z",
+              "author": {
+                "id": "929635"
+              },
+              "comments": {
+                "nodes": [
+                  {
+                    "createdAt": "2026-12-30T19:33:11Z",
+                    "author": {
+                      "id": "57712"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "createdAt": "2026-12-28T17:48:01Z",
+              "author": {
+                "id": "304076103"
+              },
+              "comments": {
+                "nodes": [
+                  {
+                    "createdAt": "2026-12-28T17:50:18Z",
+                    "author": {
+                      "id": "57712"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        },
+        "pullRequests": {
+          "nodes": [
+            {
+              "createdAt": "2026-12-30T20:38:07Z",
+              "author": {
+                "id": "167797052"
+              },
+              "comments": {
+                "nodes": []
+              }
+            },
+            {
+              "createdAt": "2026-12-30T14:06:52Z",
+              "author": {
+                "id": "190524322"
+              },
+              "comments": {
+                "nodes": [
+                  {
+                    "createdAt": "2026-12-30T18:44:17Z",
+                    "author": {
+                      "id": "57712"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "createdAt": "2026-12-30T12:21:03Z",
+              "author": {
+                "id": "20676316"
+              },
+              "comments": {
+                "nodes": [
+                  {
+                    "createdAt": "2026-12-30T18:54:13Z",
+                    "author": {
+                      "id": "57712"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "createdAt": "2026-12-30T12:20:48Z",
+              "author": {
+                "id": "20676316"
+              },
+              "comments": {
+                "nodes": [
+                  {
+                    "createdAt": "2026-12-30T18:55:18Z",
+                    "author": {
+                      "id": "57712"
+                    }
+                  }
+                ]
+              }
+            },
+            {
+              "createdAt": "2026-12-30T05:30:00Z",
+              "author": {
+                "id": "45114019"
+              },
+              "comments": {
+                "nodes": [
+                  {
+                    "createdAt": "2026-12-30T19:11:17Z",
+                    "author": {
+                      "id": "57712"
+                    }
+                  }
+                ]
+              }
+            }
+          ]
+        }
+      }
+    }
+  }
+}
