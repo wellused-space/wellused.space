@@ -1,0 +1,29 @@
+intent: The four modules answer about real projects, from sources that are read once.
+name: read-the-facts
+waves:
+- depends_on: []
+  id: 1
+  tasks:
+  - 1.1_a_reader_for_sources
+  - 1.2_words_a_person_would_use
+- depends_on: 
+  - 1
+  id: 2
+  tasks:
+  - 2.1_from_github
+  - 2.2_from_scorecard
+  - 2.3_from_deps_dev
+  - 2.4_known_vulnerabilities
+- depends_on: 
+  - 2
+  id: 3
+  tasks:
+  - 3.1_facts_for_score
+  - 3.2_facts_for_security
+  - 3.3_facts_for_license
+  - 3.4_facts_for_upkeep
+- depends_on: 
+  - 3
+  id: 4
+  tasks:
+  - 4.1_ask_about_a_project
