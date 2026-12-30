@@ -5,6 +5,7 @@
   "type": "module",
   "main": "src/index.ts",
   "dependencies": {
-    "@wellused/contract": "0.0.0"
+    "@wellused/contract": "0.0.0",
+    "@wellused/sources": "0.0.0"
   }
 }
