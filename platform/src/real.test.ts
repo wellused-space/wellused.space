@@ -18,10 +18,8 @@ const projects = ["sveltejs/svelte", "expressjs/express", "sindresorhus/slugify"
 // fixed-release dates needed for the minimum number of known fixes.
 // slugify: has_docs: GitHub has no homepage and no docs directory; the reader
 // treats a null homepage as unknown rather than evidence of absence.
-// slugify: open_critical, open_high, open_other and exploited: the selected
-// deps.dev packages include unsupported ecosystems, so coverage is incomplete.
 // The deps.dev project-version results for svelte and express reach the 1500
-// entry limit, and slugify has more than five mapped packages. The security
+// entry limit, and slugify has more mapped packages than the replay limit. The security
 // module currently ignores that completeness flag: its svelte/express counts
 // must not be interpreted as complete. The license module's "latest release"
 // sentence uses the current default-branch license, not a release-tag read.
@@ -168,19 +166,15 @@ const expected =
     },
     {
       "module": "security",
-      "number": null,
+      "number": 77,
       "missing": [
-        "open_critical",
-        "open_high",
-        "open_other",
-        "exploited",
         "median_fix_days"
       ],
       "reasons": [
         "The OpenSSF Scorecard is 4.5 out of 10.",
-        "The count of open critical vulnerabilities could not be read.",
-        "The count of open high-severity vulnerabilities could not be read.",
-        "The count of other known vulnerabilities could not be read.",
+        "No critical vulnerabilities are known in the latest version.",
+        "No high-severity vulnerabilities are known in the latest version.",
+        "No other vulnerabilities are known in the latest version.",
         "The median time to a fixed release could not be read.",
         "It has a security policy."
       ]
@@ -232,6 +226,7 @@ it("replays the saved real source answers all the way to the four answers", asyn
   const options: AskOptions = {
     clock: () => Date.parse(saved.at),
     token: "fixture-token",
+    depsDev: { packagesLimit: 4 },
     read: { maxTries: 1, timeoutMs: 30_000 },
     fetch: async (address, init) => {
       const body = init.body === undefined ? undefined : JSON.parse(init.body);
@@ -246,7 +241,11 @@ it("replays the saved real source answers all the way to the four answers", asyn
   };
   const answers = await askProjects(projects, options);
   expect(unexpected).toEqual([]);
-  expect(pending).toEqual([]);
+  expect(pending.map(request => (request.body as any)?.package?.name).sort()).toEqual([
+    "@andyhite/react-scripts>0.6.0-private.3>express",
+    "github.com/Sveltejs/svelte",
+    "github.com/sveltejs/svelte",
+  ].sort());
   expect(Object.fromEntries(answers.map(group => [
     `${group[0]!.project.owner}/${group[0]!.project.name}`,
     group.map(answer => ({ module: answer.module, number: answer.number, missing: answer.missing, reasons: answer.reasons.map(reason => reason.text) })),

@@ -34,10 +34,21 @@ describe("readDepsDev", () => {
     expect(all.packages?.map(p => p.name)).toEqual(["express", "a", "z"]);
     expect(all.complete).toBe(true);
   });
-  it("marks packages without stable versions incomplete, even when omitted", async () => {
+  it("omits packages without stable versions without making the answer incomplete", async () => {
     const { options } = fake({ versions: [key("express", "1.0.0"), key("z", "2.0.0-rc.1")] });
-    expect(await readDepsDev(project, options)).toMatchObject({ complete: false, packages: [{ name: "express" }, { name: "z", version: null, reason: "no known stable version" }] });
-    expect((await readDepsDev(project, { ...options, packagesLimit: 1 })).complete).toBe(false);
+    expect(await readDepsDev(project, { ...options, packagesLimit: 1 })).toEqual({
+      complete: true, reason: null, packages: [{ system: "NPM", name: "express", version: "1.0.0", reason: null }],
+    });
+  });
+  it("returns an incomplete empty list when no stable package remains", async () => {
+    const { options } = fake({ versions: [key("z", "2.0.0-rc.1")] });
+    expect(await readDepsDev(project, options)).toEqual({ packages: [], reason: null, complete: false });
+    expect(await readDepsDev(project, fake({ versions: [key("express", "1.0.0")] }, { packagesLimit: 0 }).options)).toMatchObject({ packages: [], complete: false });
+  });
+  it("merges Go names differing only in case and keeps the newest stable version", async () => {
+    const go = (name: string, version: string) => ({ relationType: "SOURCE_REPO", versionKey: { system: "GO", name, version } });
+    const { options } = fake({ versions: [go("github.com/Owner/Repo", "1.0.0"), go("github.com/owner/repo", "2.0.0"), go("github.com/OWNER/REPO", "3.0.0-rc.1")] }, { packagesLimit: 1 });
+    expect(await readDepsDev(project, options)).toEqual({ packages: [{ system: "GO", name: "github.com/Owner/Repo", version: "2.0.0", reason: null }], reason: null, complete: true });
   });
   it("marks an answer at the versions limit incomplete", async () => {
     const { options } = fake({ versions: [key("express", "1.0.0")] }, { projectVersionsLimit: 1 });

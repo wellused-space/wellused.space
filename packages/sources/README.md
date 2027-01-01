@@ -43,8 +43,7 @@ dependent-count requests). It returns the newest recognized stable version for
 each package, with the exact repository name first and remaining packages
 sorted by name. At most `packagesLimit` packages are returned (default 5).
 `complete` is true only if the response contains fewer than
-`projectVersionsLimit` versions (default 1500), every discovered package has a
-stable version, and all discovered packages fit in the returned list. A package
-without a recognized stable version has a null version and a reason.
+`projectVersionsLimit` versions (default 1500), at least one package is returned,
+and all eligible packages fit in the returned list. Packages without a recognized stable version are omitted without affecting completeness, and Go names differing only in capitalization are treated as one package.
 
 GitHub searches for the newest 50 issues and 50 pull requests created more than 14 days before the caller-supplied time; `answerAgeDays`, `issuesLimit`, and `pullRequestsLimit` are configurable. Answer-time samples contain elapsed days for answered threads, `{ unanswered_at: date }` for known unanswered threads, and `null` for unreadable threads. A null sample array means the collection itself could not be read; no person identifiers are retained.

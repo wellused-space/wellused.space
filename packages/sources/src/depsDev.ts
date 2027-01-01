@@ -76,8 +76,8 @@ export async function readDepsDev(project: DepsDevProject, options: DepsDevOptio
     const system = nullableText(key?.system);
     const name = nullableText(key?.name);
     const version = nullableText(key?.version);
-    if (!system || !name) continue;
-    const id = JSON.stringify([system, name]);
+    if (!system || !name || !stable(version)) continue;
+    const id = JSON.stringify([system, system.toUpperCase() === "GO" ? name.toLowerCase() : name]);
     let pkg = packages.get(id);
     if (!pkg) {
       pkg = { system, name, version: null, reason: null };
@@ -86,13 +86,10 @@ export async function readDepsDev(project: DepsDevProject, options: DepsDevOptio
     if (version !== null && stable(version) && (pkg.version === null || compare(version, pkg.version) > 0)) pkg.version = version;
   }
   const all = [...packages.values()];
-  for (const pkg of all) {
-    if (pkg.version === null) pkg.reason = "no known stable version";
-  }
   all.sort((a, b) => {
     const priority = Number(b.name === project.name) - Number(a.name === project.name);
     return priority || (a.name! < b.name! ? -1 : a.name! > b.name! ? 1 : 0)
       || (a.system! < b.system! ? -1 : a.system! > b.system! ? 1 : 0);
   });
-  return { packages: all.slice(0, keep), reason: null, complete: versions.length < projectVersionsLimit && all.length <= keep && all.every(p => p.version !== null) };
+  return { packages: all.slice(0, keep), reason: null, complete: versions.length < projectVersionsLimit && all.length > 0 && all.length <= keep };
 }

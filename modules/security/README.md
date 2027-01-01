@@ -33,6 +33,8 @@ vulnerabilities also supply `packages`, the exact list passed to the OSV reader.
 The caller supplies timestamps because those readers do not return a timestamp
 for the whole operation. A missing read uses `as_of` as its timestamp.
 
+Packages without a recognized stable version are omitted by deps.dev without making the mapping incomplete, and Go names differing only in capitalization are treated as one package.
+
 OSV counts are null if there are no mapped packages, a package has no known
 version, any package was not queried, or a query failed or was unsupported.
 The counts describe the packages returned by deps.dev, which may be limited;
