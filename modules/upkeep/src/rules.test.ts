@@ -163,7 +163,7 @@ describe("upkeepAnswer", () => {
     expect(reasonFor(answer.reasons, "last_commit_at").text).toContain("5");
     expect(reasonFor(answer.reasons, "last_release_at").text).toContain("30");
     expect(reasonFor(answer.reasons, "active_maintainers_90d").text).toContain("2");
-    expect(reasonFor(answer.reasons, "top_maintainer_share").text).toContain("0.75");
+    expect(reasonFor(answer.reasons, "top_maintainer_share").text).toContain("75%");
     expect(reasonFor(answer.reasons, "median_issue_answer_days").text).toContain("5");
     expect(reasonFor(answer.reasons, "median_pr_answer_days").text).toContain("8");
     for (const reason of answer.reasons) {
@@ -178,7 +178,7 @@ describe("upkeepAnswer", () => {
     const first = answer.reasons[0];
     expect(first?.id).toBe("archived");
     expect(first?.fact_ids).toEqual(["archived"]);
-    expect(first?.text).toContain("archived");
+    expect(first?.text).toBe("The project is archived, so the number is 0.");
     expect(checkAnswer(answer)).toEqual({ ok: true, valid: true });
   });
 });
@@ -226,4 +226,48 @@ describe("missing facts", () => {
     expect(answer.number).toBeNull();
     expect(checkAnswer(answer)).toEqual({ ok: true, valid: true });
   });
+});
+
+describe("upkeep reason sentences", () => {
+  it.each([
+    ["last_commit_at", daysBefore(2.3), "The last commit was 2 days ago, on 29 December 2025."],
+    ["last_commit_at", daysBefore(0), "The last commit was today, on 1 January 2026."],
+    ["last_commit_at", daysBefore(1), "The last commit was yesterday, on 31 December 2025."],
+    ["last_commit_at", null, "When the last commit was made could not be read."],
+    ["last_release_at", daysBefore(2.3), "The last release was 2 days ago, on 29 December 2025."],
+    ["last_release_at", daysBefore(0), "The last release was today, on 1 January 2026."],
+    ["last_release_at", daysBefore(1), "The last release was yesterday, on 31 December 2025."],
+    ["last_release_at", null, "When the last release was made could not be read."],
+    ["active_maintainers_90d", 152, "152 people made changes in the last 90 days."],
+    ["active_maintainers_90d", 0, "0 people made changes in the last 90 days."],
+    ["active_maintainers_90d", 1, "1 person made changes in the last 90 days."],
+    ["active_maintainers_90d", null, "How many people made changes in the last 90 days could not be read."],
+    ["top_maintainer_share", 0.212, "One person made 21% of the changes in the last year."],
+    ["top_maintainer_share", 0, "One person made 0% of the changes in the last year."],
+    ["top_maintainer_share", 1, "One person made 100% of the changes in the last year."],
+    ["top_maintainer_share", null, "The share of changes made by one person in the last year could not be read."],
+    ["median_issue_answer_days", 3, "Half of the issues were answered within 3 days."],
+    ["median_issue_answer_days", 0, "Half of the issues were answered within 0 days."],
+    ["median_issue_answer_days", 1, "Half of the issues were answered within 1 day."],
+    ["median_issue_answer_days", null, "How long it took to answer issues could not be read."],
+    ["median_pr_answer_days", 3, "Half of the pull requests were answered within 3 days."],
+    ["median_pr_answer_days", 0, "Half of the pull requests were answered within 0 days."],
+    ["median_pr_answer_days", 1, "Half of the pull requests were answered within 1 day."],
+    ["median_pr_answer_days", null, "How long it took to answer pull requests could not be read."],
+  ])("describes %s with %s", (id, value, expected) => {
+    expect(reasonFor(answerWith({ [id]: value }).reasons, id).text).toBe(expected);
+  });
+
+  it.each(["last_commit_at", "last_release_at"])("describes a fraction of a day for %s", (id) => {
+    const subject = id === "last_commit_at" ? "commit" : "release";
+    expect(reasonFor(answerWith({ [id]: daysBefore(0.5) }).reasons, id).text)
+      .toBe(`The last ${subject} was less than a day ago, on 31 December 2025.`);
+  });
+});
+
+
+it("uses the missing sentence for an unreadable date", () => {
+  const reason = reasonFor(answerWith({ last_commit_at: "not a date" }).reasons, "last_commit_at");
+  expect(reason.text).toBe("When the last commit was made could not be read.");
+  expect(reason.points).toBe(0);
 });

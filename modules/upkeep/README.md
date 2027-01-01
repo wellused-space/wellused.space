@@ -17,7 +17,7 @@ All limits and points are in [`src/rules.ts`](src/rules.ts).
 | `median_issue_answer_days` | 12 | 12 at 3 days or fewer, evenly to 0 at 60 days. |
 | `median_pr_answer_days` | 13 | 13 at 3 days or fewer, evenly to 0 at 60 days. |
 
-The points add up to 100. Between two steps points grow evenly.
+The points add up to 100. Between two steps points grow evenly. The people count includes everyone with a commit, not just maintainers. Reason sentences describe the default source windows (90 days and one year); the facts do not carry custom source window settings. Dates use UTC and elapsed time is measured against `as_of`, not the clock.
 
 If `archived` is true, the number is 0 and the first reason says so.
 

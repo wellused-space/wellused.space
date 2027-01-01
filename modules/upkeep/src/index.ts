@@ -99,19 +99,19 @@ function normalizeFacts(facts: readonly Fact[], as_of: string): Fact[] {
 function describeMissingReason(rule: UpkeepRule): string {
   switch (rule.fact_id) {
     case "last_commit_at":
-      return "The date of the last commit is not known yet (missing).";
+      return "When the last commit was made could not be read.";
     case "last_release_at":
-      return "The date of the last release is not known yet (missing).";
+      return "When the last release was made could not be read.";
     case "active_maintainers_90d":
-      return "The number of active maintainers in the last 90 days is not known yet (missing).";
+      return "How many people made changes in the last 90 days could not be read.";
     case "top_maintainer_share":
-      return "The share of changes made by one person is not known yet (missing).";
+      return "The share of changes made by one person in the last year could not be read.";
     case "median_issue_answer_days":
-      return "The median time to answer an issue is not known yet (missing).";
+      return "How long it took to answer issues could not be read.";
     case "median_pr_answer_days":
-      return "The median time to answer a pull request is not known yet (missing).";
+      return "How long it took to answer pull requests could not be read.";
     case "archived":
-      return "Whether the project is archived is not known yet (missing).";
+      return "Whether the project is archived could not be read.";
   }
 }
 
@@ -125,23 +125,22 @@ function dateReason(
   if (Number.isNaN(parsedText) || Number.isNaN(parsedAsOf)) {
     return {
       points: 0,
-      text: `The ${rule.id === "last_commit_at" ? "last commit" : "last release"} date could not be read (${text}).`,
+      text: describeMissingReason(rule),
     };
   }
 
   const days = Math.max(0, (parsedAsOf - parsedText) / DAY_MS);
   const points = pointsForRule(rule, days);
-  const shown = formatNumber(days);
-  if (rule.id === "last_commit_at") {
-    return {
-      points,
-      text: `The last commit was ${shown} ${plural(Number(shown), "day", "days")} ago, on ${text}.`,
-    };
-  }
-  return {
-    points,
-    text: `The last release was ${shown} ${plural(Number(shown), "day", "days")} ago, on ${text}.`,
-  };
+  const wholeDays = Math.floor(days);
+  const elapsed = days === 0 ? "today" : days < 1 ? "less than a day ago" : wholeDays === 1 ? "yesterday" : `${wholeDays} days ago`;
+  const date = new Date(parsedText).toLocaleDateString("en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  });
+  const subject = rule.fact_id === "last_commit_at" ? "commit" : "release";
+  return { points, text: `The last ${subject} was ${elapsed}, on ${date}.` };
 }
 
 function numberReason(
@@ -154,29 +153,28 @@ function numberReason(
       const shown = formatNumber(value);
       return {
         points,
-        text: `There ${value === 1 ? "was" : "were"} ${shown} active ${plural(value, "maintainer", "maintainers")} in the last 90 days.`,
+        text: `${shown} ${plural(value, "person", "people")} made changes in the last 90 days.`,
       };
     }
     case "top_maintainer_share": {
-      const shown = formatNumber(value);
-      const percent = formatNumber(Math.round(value * 1000) / 10);
+      const percent = Math.round(value * 100);
       return {
         points,
-        text: `One person made ${percent}% of the changes in the last year (share ${shown}).`,
+        text: `One person made ${percent}% of the changes in the last year.`,
       };
     }
     case "median_issue_answer_days": {
       const shown = formatNumber(value);
       return {
         points,
-        text: `The median time to answer an issue was ${shown} ${plural(value, "day", "days")}.`,
+        text: `Half of the issues were answered within ${shown} ${plural(value, "day", "days")}.`,
       };
     }
     case "median_pr_answer_days": {
       const shown = formatNumber(value);
       return {
         points,
-        text: `The median time to answer a pull request was ${shown} ${plural(value, "day", "days")}.`,
+        text: `Half of the pull requests were answered within ${shown} ${plural(value, "day", "days")}.`,
       };
     }
     default:
@@ -230,7 +228,7 @@ export function buildUpkeepReasons(
 function archivedReason(): Reason {
   return {
     id: "archived",
-    text: "The project is archived (true), so the number is 0.",
+    text: "The project is archived, so the number is 0.",
     points: 0,
     max_points: 100,
     fact_ids: ["archived"],

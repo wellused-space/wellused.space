@@ -85,12 +85,12 @@ const expected =
         "median_pr_answer_days"
       ],
       "reasons": [
-        "The last commit was 0.01 days ago, on 2027-01-01T22:43:22Z.",
-        "The last release was 2.38 days ago, on 2026-12-30T13:53:45Z.",
-        "There were 156 active maintainers in the last 90 days.",
-        "One person made 21.1% of the changes in the last year (share 0.21).",
-        "The median time to answer an issue is not known yet (missing).",
-        "The median time to answer a pull request is not known yet (missing)."
+        "The last commit was less than a day ago, on 1 January 2027.",
+        "The last release was 2 days ago, on 30 December 2026.",
+        "156 people made changes in the last 90 days.",
+        "One person made 21% of the changes in the last year.",
+        "How long it took to answer issues could not be read.",
+        "How long it took to answer pull requests could not be read."
       ]
     }
   ],
@@ -147,12 +147,12 @@ const expected =
         "median_pr_answer_days"
       ],
       "reasons": [
-        "The last commit was 3.82 days ago, on 2026-12-29T03:25:14Z.",
-        "The last release was 84.42 days ago, on 2026-10-09T12:50:31Z.",
-        "There were 21 active maintainers in the last 90 days.",
-        "One person made 34.4% of the changes in the last year (share 0.34).",
-        "The median time to answer an issue is not known yet (missing).",
-        "The median time to answer a pull request is not known yet (missing)."
+        "The last commit was 3 days ago, on 29 December 2026.",
+        "The last release was 84 days ago, on 9 October 2026.",
+        "21 people made changes in the last 90 days.",
+        "One person made 34% of the changes in the last year.",
+        "How long it took to answer issues could not be read.",
+        "How long it took to answer pull requests could not be read."
       ]
     }
   ],
@@ -215,12 +215,12 @@ const expected =
         "median_pr_answer_days"
       ],
       "reasons": [
-        "The last commit was 54.2 days ago, on 2026-11-08T18:07:19Z.",
-        "The last release was 54.2 days ago, on 2026-11-08T18:07:59Z.",
-        "There was 1 active maintainer in the last 90 days.",
-        "One person made 94.4% of the changes in the last year (share 0.94).",
-        "The median time to answer an issue is not known yet (missing).",
-        "The median time to answer a pull request is not known yet (missing)."
+        "The last commit was 54 days ago, on 8 November 2026.",
+        "The last release was 54 days ago, on 8 November 2026.",
+        "1 person made changes in the last 90 days.",
+        "One person made 94% of the changes in the last year.",
+        "How long it took to answer issues could not be read.",
+        "How long it took to answer pull requests could not be read."
       ]
     }
   ]
