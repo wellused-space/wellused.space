@@ -1,0 +1,12 @@
+intent: The reasons of all four answers are sentences that a person would write.
+name: sentences-of-all-four
+waves:
+- depends_on: []
+  id: 1
+  tasks:
+  - 1.1_sentences_of_upkeep
+- depends_on:
+  - 1
+  id: 2
+  tasks:
+  - 2.1_sentences_of_security_and_score
