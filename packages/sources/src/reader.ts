@@ -24,6 +24,7 @@ export interface FetchInit {
   method: string;
   headers: Record<string, string>;
   signal?: unknown;
+  body?: string;
 }
 
 export type FetchLike = (
@@ -55,6 +56,8 @@ export interface ReadJsonOptions extends ReadSettings {
   token?: string;
   /** Extra headers for a source that asks for them. */
   headers?: Record<string, string>;
+  /** JSON value to send via POST; absent means GET. */
+  jsonBody?: unknown;
   // Long-form aliases for the settings.
   timeLimitMs?: number;
   tries?: number;
@@ -443,6 +446,17 @@ export async function readJson(
     requestHeaders.authorization = `Bearer ${options.token}`;
   }
 
+  let requestBody: string | undefined;
+  if (options.jsonBody !== undefined) {
+    try {
+      requestBody = JSON.stringify(options.jsonBody);
+      if (requestBody === undefined) return fail("not JSON");
+    } catch {
+      return fail("not JSON");
+    }
+    requestHeaders["content-type"] = "application/json";
+  }
+
   let lastReason = "lost connection";
 
   for (let attempt = 1; attempt <= maxTries; attempt += 1) {
@@ -456,9 +470,10 @@ export async function readJson(
     let response: FetchResponse;
     try {
       const init: FetchInit = {
-        method: "GET",
+        method: requestBody === undefined ? "GET" : "POST",
         headers: requestHeaders,
       };
+      if (requestBody !== undefined) init.body = requestBody;
       if (controller !== null) init.signal = controller.signal;
       const request = fetchSource(address, init);
       if (controller !== null && schedule !== null) {
