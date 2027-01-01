@@ -1,0 +1,28 @@
+intent: With a free key a program asks about a project and gets the four answers.
+name: the-api-answers
+waves:
+- depends_on: []
+  id: 1
+  tasks:
+  - 1.1_reading_apart_from_the_command
+  - 1.2_the_tables
+  - 1.3_what_a_key_looks_like
+  - 1.4_counting_a_minute_and_a_day
+- depends_on: 
+  - 1
+  id: 2
+  tasks:
+  - 2.1_keys_in_the_database
+  - 2.2_one_read_a_day
+  - 2.3_the_meter_of_a_key
+- depends_on: 
+  - 2
+  id: 3
+  tasks:
+  - 3.1_the_api
+- depends_on: 
+  - 3
+  id: 4
+  tasks:
+  - 4.1_a_key_by_command
+  - 4.2_a_page_that_explains_it
