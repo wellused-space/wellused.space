@@ -12,7 +12,7 @@ const response = (value: unknown) => ({ status: 200, json: async () => value });
 async function example(): Promise<LicenseRead> {
   const value = await readGitHub(project, { clock: () => Date.parse(at), fetch: async address => {
     if (address.includes("/license?ref=")) return response(saved.licenses_at[decodeURIComponent(address.split("ref=")[1]!)]);
-    if (address.includes("/commits?path=")) return response(saved.license_history_commits);
+    if (address.includes("/commits?path=")) return response(address.includes("&until=") ? [] : saved.license_history_commits);
     if (address.endsWith("/license")) return response(saved.license);
     if (address.endsWith("/contents")) return response(saved.contents);
     if (address.endsWith("/contents/.github")) return response(saved.github_contents);
@@ -44,7 +44,7 @@ describe("licenseFacts", () => {
     data.license_changes = [
       { date: "2026-01-01T00:00:00Z", spdx_id: "BUSL-1.1" },
       { date: "2024-01-01T00:00:00Z", spdx_id: "BUSL-1.1" },
-      { date: "2021-01-01T00:00:00Z", spdx_id: "MPL-2.0" },
+      { date: "2021-01-01T00:00:00Z", spdx_id: "MPL-2.0", before_period: true },
     ];
     expect(values(read)).toMatchObject({ osi_approved: false, copyleft: null, license_changes_5y: 1, last_change_restrictive: true });
     data.license_changes[1]!.spdx_id = "GPL-3.0-only";
@@ -60,4 +60,24 @@ describe("licenseFacts", () => {
     data.spdx_id = "unknown-id";
     expect(values(read)).toMatchObject({ osi_approved: null, copyleft: null });
   });
+  it("handles old baselines, first licenses, and incomplete histories", async () => {
+    const read = await example();
+    if (!read.github || !("value" in read.github)) throw new Error("missing GitHub");
+    const data = read.github.value;
+    data.license_changes = [{ date: "2020-01-01T00:00:00Z", spdx_id: "MIT", before_period: true }];
+    expect(values(read).license_changes_5y).toBe(0);
+    data.license_changes = [
+      { date: "2023-01-01T00:00:00Z", spdx_id: "MIT" },
+      { date: "2024-01-01T00:00:00Z", spdx_id: "MIT" },
+      { date: null, spdx_id: null, before_period: true },
+    ];
+    expect(values(read).license_changes_5y).toBe(0);
+    data.license_changes.unshift({ date: "2025-01-01T00:00:00Z", spdx_id: "GPL-3.0-only" });
+    expect(values(read)).toMatchObject({ license_changes_5y: 1, last_change_restrictive: true });
+    data.license_changes.pop();
+    expect(values(read).license_changes_5y).toBeNull();
+    data.license_changes = null;
+    expect(values(read).license_changes_5y).toBeNull();
+  });
+
 });

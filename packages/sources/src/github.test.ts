@@ -59,6 +59,8 @@ type Route =
   | "docs_contents"
   | "license"
   | "license_ref"
+  | "commits_before"
+  | "commits_latest"
   | "commits_license"
   | "commits_90"
   | "commits_1y"
@@ -100,7 +102,8 @@ function routeOf(url: SimpleUrl): Route {
     return url.searchParams.has("ref") ? "license_ref" : "license";
   }
   if (path === `${base}/commits`) {
-    if (url.searchParams.has("path")) return "commits_license";
+    if (url.searchParams.has("path")) return url.searchParams.has("until") ? "commits_before" : "commits_license";
+    if (!url.searchParams.has("since")) return "commits_latest";
     const since = Date.parse(url.searchParams.get("since") ?? "");
     return since >= NOW - 180 * DAY_MS ? "commits_90" : "commits_1y";
   }
@@ -131,6 +134,10 @@ function defaultBody(route: Route, url: SimpleUrl): { status: number; body: unkn
         ? { status: 404, body: { message: "Not Found" } }
         : { status: 200, body: value };
     }
+    case "commits_before":
+      return { status: 200, body: [] };
+    case "commits_latest":
+      return { status: 200, body: example.commits_1y.slice(0, 1) };
     case "commits_license":
       return { status: 200, body: example.license_history_commits };
     case "commits_90":
@@ -193,6 +200,7 @@ describe("readGitHub", () => {
 
     expect(result.created_at).toBe("2014-03-13T22:25:48Z");
     expect(result.pushed_at).toBe("2026-12-30T00:05:24Z");
+    expect(result.last_commit_at).toBe("2026-12-08T14:01:36Z");
     expect(result.archived).toBe(false);
     expect(result.stars).toBe(50691);
     expect(result.default_branch).toBe("main");
@@ -228,6 +236,7 @@ describe("readGitHub", () => {
         date: "2022-10-12T17:36:01Z",
         spdx_id: "MPL-2.0",
       },
+      { date: null, spdx_id: null, before_period: true },
     ]);
 
     expect(result.active_maintainers_90d).toBe(6);
@@ -420,7 +429,7 @@ describe("readGitHub", () => {
     expect(result.releases).toBeNull();
     expect(result.releases_total).toBe(454);
     expect(result.spdx_id).toBe("NOASSERTION");
-    expect(result.license_changes).toHaveLength(3);
+    expect(result.license_changes).toHaveLength(4);
     expect(result.active_maintainers_90d).toBe(6);
     expect(result.top_maintainer_share).toBeCloseTo(0.525, 10);
     expect(result.issue_answer_days).toHaveLength(5);
@@ -479,9 +488,7 @@ describe("readGitHub", () => {
     expect(result.releases_total).toBe(454);
     expect(result.issue_answer_days).toHaveLength(2);
     expect(result.pr_answer_days).toHaveLength(1);
-    expect(result.license_changes).toEqual([
-      { date: "2026-03-17T12:16:03Z", spdx_id: "NOASSERTION" },
-    ]);
+    expect(result.license_changes).toBeNull();
 
     const releasesCall = calls.find((call) =>
       call.address.includes("/releases?"),
@@ -490,7 +497,7 @@ describe("readGitHub", () => {
     const licenseCall = calls.find((call) =>
       call.address.includes("/commits?path=LICENSE"),
     );
-    expect(licenseCall?.address).toContain("per_page=1");
+    expect(licenseCall?.address).toContain("per_page=2");
     expect(licenseCall?.address).toContain("since=2017-01-01");
     const maintainersCall = calls.find((call) => {
       if (!call.address.includes("/commits?since=")) return false;
@@ -499,6 +506,29 @@ describe("readGitHub", () => {
     });
     expect(maintainersCall?.address).toContain("per_page=100");
     expect(maintainersCall?.address).toContain("page=1");
+  });
+
+  it("reads a baseline and uses a separate newest commit for quiet projects", async () => {
+    const old = { sha: "old", commit: { committer: { date: "2020-01-01T00:00:00Z" } } };
+    const { fetch, calls } = makeFetch({ body: { commits_before: [old], commits_90: [], commits_1y: [], commits_latest: [old], license_ref: { license: { spdx_id: "MIT" } } } });
+    const result = await readGitHub(example.project, optionsFor(fetch));
+    expect(result.last_commit_at).toBe("2020-01-01T00:00:00Z");
+    expect(result.license_changes?.at(-1)).toEqual({ date: "2020-01-01T00:00:00Z", spdx_id: "MIT", before_period: true });
+    expect(calls.some(c => c.address.includes("/commits?per_page=1"))).toBe(true);
+  });
+
+  it("reads a license changed only before the window", async () => {
+    const old = { sha: "old", commit: { committer: { date: "2020-01-01T00:00:00Z" } } };
+    const { fetch } = makeFetch({ body: { commits_license: [], commits_before: [old], license_ref: { license: { spdx_id: "MIT" } } } });
+    const result = await readGitHub(example.project, optionsFor(fetch));
+    expect(result.license_changes).toEqual([{ date: "2020-01-01T00:00:00Z", spdx_id: "MIT", before_period: true }]);
+  });
+
+  it("keeps failed baseline and newest requests unknown", async () => {
+    const { fetch } = makeFetch({ body: { commits_90: [], commits_1y: [] }, status: { commits_before: 500, commits_latest: 500 } });
+    const result = await readGitHub(example.project, optionsFor(fetch));
+    expect(result.last_commit_at).toBeNull();
+    expect(result.license_changes).toBeNull();
   });
 
   it("treats a 404 license as no license and still reads the contents", async () => {

@@ -32,7 +32,7 @@ describe("upkeepFacts", () => {
   it("uses saved source data, preserves provenance, and produces an answer", async () => {
     const read = await example();
     const facts = upkeepFacts(read, at);
-    expect(values(read)).toMatchObject({ last_commit_at: null, last_release_at: "2026-12-02T13:43:10Z", active_maintainers_90d: 6, archived: false, median_pr_answer_days: null });
+    expect(values(read)).toMatchObject({ last_commit_at: "2026-12-08T14:01:36Z", last_release_at: "2026-12-02T13:43:10Z", active_maintainers_90d: 6, archived: false, median_pr_answer_days: null });
     expect(values(read).median_issue_answer_days).toBeCloseTo(0.0297916667);
     expect(facts.every(f => f.source === "GitHub" && f.url?.startsWith("https://api.github.com/") && f.read_at === at)).toBe(true);
     expect(upkeepAnswer(project, facts, at).number).not.toBeNull();

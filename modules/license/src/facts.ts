@@ -56,22 +56,26 @@ const lookup = (id: string | null): License | undefined =>
 function history(data: GitHubData | undefined, as_of: string, options: Required<LicenseFactsOptions>): { count: number | null; restrictive: boolean | null } {
   const entries = data?.license_changes;
   const end = Date.parse(as_of);
-  if (!entries || !Number.isFinite(end) || !Number.isFinite(options.licenseYears) || options.licenseYears < 0 || !Number.isFinite(options.licenseChangesLimit) || options.licenseChangesLimit <= 0 || entries.length >= options.licenseChangesLimit) return { count: null, restrictive: null };
+  if (!entries || !Number.isFinite(end) || !Number.isFinite(options.licenseYears) || options.licenseYears < 0 || !Number.isFinite(options.licenseChangesLimit) || options.licenseChangesLimit <= 0) return { count: null, restrictive: null };
   if (entries.length === 0) return { count: 0, restrictive: null };
-  if (entries.some(e => !usableId(e.spdx_id) || e.date === null || !Number.isFinite(Date.parse(e.date)))) return { count: null, restrictive: null };
-  const ordered = [...entries].sort ( (a, b) => Date.parse(a.date!) - Date.parse(b.date!));
-  // Equal timestamps cannot establish the order of different licenses.
+  const start = end - options.licenseYears * YEAR_MS;
+  const baselines = entries.filter(e => e.before_period === true);
+  const changes = entries.filter(e => e.before_period !== true);
+  if (baselines.length !== 1 || changes.length > options.licenseChangesLimit) return { count: null, restrictive: null };
+  const baseline = baselines[0]!;
+  const absent = baseline.date === null && baseline.spdx_id === null;
+  if (!absent && (!usableId(baseline.spdx_id) || baseline.date === null || !Number.isFinite(Date.parse(baseline.date)) || Date.parse(baseline.date) >= start)) return { count: null, restrictive: null };
+  if (changes.some(e => !usableId(e.spdx_id) || e.date === null || !Number.isFinite(Date.parse(e.date)) || Date.parse(e.date) < start || Date.parse(e.date) > end)) return { count: null, restrictive: null };
+  const ordered = [...changes].sort((a, b) => Date.parse(a.date!) - Date.parse(b.date!));
   if (ordered.some((e, i) => i > 0 && Date.parse(e.date!) === Date.parse(ordered[i - 1]!.date!) && e.spdx_id !== ordered[i - 1]!.spdx_id)) return { count: null, restrictive: null };
   let count = 0;
   let last: [string, string] | null = null;
-  const start = end - options.licenseYears * YEAR_MS;
-  // A commit inside the window is not evidence of the license before it.
-  if (Date.parse(ordered[0]!.date!) > start || ordered.some(e => Date.parse(e.date!) > end)) return { count: null, restrictive: null };
-  for (let i = 1; i < ordered.length; i++) {
-    const before = ordered[i - 1]!.spdx_id!;
-    const after = ordered[i]!.spdx_id!;
-    const date = Date.parse(ordered[i]!.date!);
-    if (date >= start && date <= end && before !== after) { count++; last = [before, after]; }
+  let previous = absent ? null : baseline.spdx_id;
+  for (const entry of ordered) {
+    const after = entry.spdx_id!;
+    // Creating the first license is not a change from an earlier license.
+    if (previous !== null && previous !== after) { count++; last = [previous, after]; }
+    previous = after;
   }
   if (!last) return { count, restrictive: null };
   const before = lookup(last[0]), after = lookup(last[1]);

@@ -33,6 +33,7 @@ export interface GitHubRelease {
 export interface GitHubLicenseChange {
   date: string | null;
   spdx_id: string | null;
+  before_period?: boolean;
 }
 
 /** The limits and periods used while reading GitHub. */
@@ -104,6 +105,7 @@ export interface GitHubOptions extends Omit<ReadJsonOptions, "settings"> {
 export interface GitHubData {
   created_at: string | null;
   pushed_at: string | null;
+  last_commit_at: string | null;
   archived: boolean | null;
   stars: number | null;
   default_branch: string | null;
@@ -488,7 +490,8 @@ async function readCommitsWindow(
     if (!Array.isArray(result.value)) return { ok: false, commits: [] };
     const items = result.value;
     for (const item of items) {
-      if (isRecord(item)) commits.push(item);
+      if (!isRecord(item)) return { ok: false, commits: [] };
+      commits.push(item);
     }
     if (items.length < settings.commitPageSize) break;
   }
@@ -671,46 +674,43 @@ async function readLicenseHistory(
   if (path === null) {
     return hasLicenseFile === false ? [] : null;
   }
-  if (settings.licenseChangesLimit === 0) return [];
-  const since = new Date(
-    nowMs - settings.licenseYears * YEAR_MS,
-  ).toISOString();
-  const perPage = Math.min(100, Math.max(1, settings.licenseChangesLimit));
-  const address =
-    `${settings.apiBaseUrl}/repos/${owner}/${name}/commits` +
-    `?path=${encodeURIComponent(path)}` +
-    `&since=${encodeURIComponent(since)}` +
-    `&per_page=${perPage}`;
-  const result = await read(address, options);
-  const commits = arrayOf(result);
-  if (commits === null) return null;
-  const selected = commits.slice(0, settings.licenseChangesLimit);
-
-  const parsed = selected.map((item) => {
-    if (!isRecord(item)) {
-      return { sha: null as string | null, date: null as string | null };
-    }
-    return {
-      sha: nullableText(item.sha),
-      date: commitDate(item),
-    };
-  });
-
-  const spdxById = await Promise.all(
-    parsed.map(async (change) => {
-      if (change.sha === null) return null;
-      const refAddress =
-        `${settings.apiBaseUrl}/repos/${owner}/${name}/license` +
-        `?ref=${encodeURIComponent(change.sha)}`;
-      const licenseResult = await read(refAddress, options);
-      return parseLicenseSpdx(licenseResult);
-    }),
-  );
-
-  return parsed.map((change, index) => ({
+  if (settings.licenseChangesLimit === 0) return null;
+  const sinceMs = nowMs - settings.licenseYears * YEAR_MS;
+  const since = new Date(sinceMs).toISOString();
+  const base = `${settings.apiBaseUrl}/repos/${owner}/${name}/commits?path=${encodeURIComponent(path)}`;
+  const selected: unknown[] = [];
+  const perPage = Math.min(100, settings.licenseChangesLimit + 1);
+  for (let page = 1; selected.length <= settings.licenseChangesLimit; page++) {
+    const result = await read(`${base}&since=${encodeURIComponent(since)}&per_page=${perPage}&page=${page}`, options);
+    const items = arrayOf(result);
+    if (items === null) return null;
+    selected.push(...items);
+    if (selected.length > settings.licenseChangesLimit) return null;
+    if (items.length < perPage) break;
+  }
+  // GitHub's until parameter is inclusive, so exclude the window boundary.
+  const until = new Date(sinceMs - 1).toISOString();
+  const before = arrayOf(await read(`${base}&until=${encodeURIComponent(until)}&per_page=1`, options));
+  if (before === null || before.length > 1) return null;
+  if (before.length === 0 && selected.length === 0) return null;
+  if (before.length === 1 && (!isRecord(before[0]) || nullableText(before[0].sha) === null || commitDate(before[0]) === null)) return null;
+  const all = [...selected, ...before];
+  const parsed = all.map((item) => ({
+    sha: isRecord(item) ? nullableText(item.sha) : null,
+    date: isRecord(item) ? commitDate(item) : null,
+  }));
+  const spdxById = await Promise.all(parsed.map(async (change) => {
+    if (change.sha === null) return null;
+    const address = `${settings.apiBaseUrl}/repos/${owner}/${name}/license?ref=${encodeURIComponent(change.sha)}`;
+    return parseLicenseSpdx(await read(address, options));
+  }));
+  const changes: GitHubLicenseChange[] = parsed.map((change, index) => ({
     date: change.date,
     spdx_id: spdxById[index] ?? null,
+    ...(index >= selected.length ? { before_period: true } : {}),
   }));
+  if (before.length === 0) changes.push({ date: null, spdx_id: null, before_period: true });
+  return changes;
 }
 
 /**
@@ -734,6 +734,7 @@ export async function readGitHub(
     return {
       created_at: null,
       pushed_at: null,
+      last_commit_at: null,
       archived: null,
       stars: null,
       default_branch: null,
@@ -898,6 +899,16 @@ export async function readGitHub(
     ? largestShare(shareResult.commits)
     : null;
 
+  // The first commit in a successful window is the default branch tip.
+  const windowWithCommits = [maintainersResult, shareResult].find(result => result.ok && result.commits.length > 0);
+  let last_commit_at: string | null = null;
+  if (windowWithCommits) {
+    last_commit_at = commitDate(windowWithCommits.commits[0]!);
+  } else {
+    const newest = arrayOf(await read(`${repoBase}/commits?per_page=1`, options));
+    if (newest?.length === 1 && isRecord(newest[0])) last_commit_at = commitDate(newest[0]);
+  }
+
   const licensePathFromEndpoint = recordOf(licenseResult)
     ? nullableText(recordOf(licenseResult)?.path)
     : null;
@@ -916,6 +927,7 @@ export async function readGitHub(
   return {
     created_at,
     pushed_at,
+    last_commit_at,
     archived,
     stars,
     default_branch,

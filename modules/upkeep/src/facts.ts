@@ -45,8 +45,7 @@ export function upkeepFacts(read: UpkeepRead, as_of: string, options: UpkeepFact
   const repo = `${settings.githubApiBaseUrl.replace(/\/+$/, "")}/repos/${encodeURIComponent(read.project.owner)}/${encodeURIComponent(read.project.name)}`;
   const fact = (id: string, value: Fact["value"], url: string): Fact => ({ id, value, source, url, read_at });
   return [
-    // pushed_at is a push time, not the date of the last commit.
-    fact("last_commit_at", null, `${repo}/commits`),
+    fact("last_commit_at", data?.last_commit_at ?? null, `${repo}/commits`),
     fact("last_release_at", latestRelease(data), `${repo}/releases`),
     fact("active_maintainers_90d", data?.active_maintainers_90d ?? null, `${repo}/commits`),
     fact("top_maintainer_share", data?.top_maintainer_share ?? null, `${repo}/commits`),
