@@ -268,3 +268,5 @@ export function upkeepAnswer(
 
   return base;
 }
+
+export { upkeepFacts, DEFAULT_UPKEEP_FACTS_OPTIONS, type UpkeepRead, type UpkeepFactsOptions } from "./facts";
