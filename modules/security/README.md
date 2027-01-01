@@ -22,3 +22,27 @@ The points add up to 100. Between two steps points grow evenly.
 If `exploited` is greater than 0, the number is capped at 20, and the first reason says so.
 
 A fact with a null or absent value is listed as missing, and its points are not counted. When less than half of all points are reachable, the answer has no number (`null`).
+
+## Facts from source reads
+
+`securityFacts(read, as_of, options?)` converts already-read source data to
+contract facts without network or clock access. Pass the project, the
+`readScorecard` result, and the results of `readGitHub`, `readDepsDev`, and
+`readVulnerabilities`. Wrap the latter three as `{ value, read_at }`; for
+vulnerabilities also supply `packages`, the exact list passed to the OSV reader.
+The caller supplies timestamps because those readers do not return a timestamp
+for the whole operation. A missing read uses `as_of` as its timestamp.
+
+OSV counts are null if there are no mapped packages, a package has no known
+version, any package was not queried, or a query failed or was unsupported.
+The counts describe the packages returned by deps.dev, which may be limited;
+they are not proof of complete project coverage. Exploited is null if CISA or
+any vulnerability's CVE match is unknown. The median uses known nonnegative
+report-to-fix intervals ending by `as_of`, and needs three by default. Current
+OSV reader results have no fix dates, so it will normally be null. Sources and
+read timestamps accompany each fact; failures are included in the source label
+where the readers expose a reason. `options` can override `minKnownFixes`,
+`githubApiBaseUrl`, `scorecardBaseUrl`, `osvUrl`, and `cisaUrl`.
+
+Generated deps.dev data © Google LLC, CC BY 4.0; see
+https://docs.deps.dev/api/ and https://creativecommons.org/licenses/by/4.0/.

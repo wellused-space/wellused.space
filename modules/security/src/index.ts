@@ -221,3 +221,6 @@ export function securityAnswer(
 
   return base;
 }
+
+export { securityFacts, DEFAULT_SECURITY_FACTS_OPTIONS } from "./facts";
+export type { SecurityRead, SecurityFactsOptions } from "./facts";
