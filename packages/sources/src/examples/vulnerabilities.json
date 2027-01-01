@@ -1,0 +1,44 @@
+{
+  "vulns": [
+    {
+      "id": "GHSA-29mw-wpgm-hmr9",
+      "aliases": [
+        "CVE-2020-28500"
+      ],
+      "published": "2022-01-06T20:30:46Z",
+      "database_specific": {
+        "severity": "MODERATE"
+      }
+    },
+    {
+      "id": "GHSA-35jh-r3h4-6jhm",
+      "aliases": [
+        "CVE-2021-23337"
+      ],
+      "published": "2021-05-06T16:05:51Z",
+      "database_specific": {
+        "severity": "HIGH"
+      }
+    },
+    {
+      "id": "GHSA-r5fr-rjxr-66jc",
+      "aliases": [
+        "CVE-2026-4800"
+      ],
+      "published": "2026-04-01T23:51:12Z",
+      "database_specific": {
+        "severity": "HIGH"
+      }
+    },
+    {
+      "id": "GHSA-xxjr-mmjv-4gpg",
+      "aliases": [
+        "CVE-2025-13465"
+      ],
+      "published": "2026-01-21T23:01:22Z",
+      "database_specific": {
+        "severity": "MODERATE"
+      }
+    }
+  ]
+}
