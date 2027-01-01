@@ -20,7 +20,6 @@ export interface ScoreGitHubData {
   has_changelog: boolean | null;
 }
 export interface ScoreDepsDevData {
-  max_dependents: number | null;
   complete: boolean;
   packages: Array<{ version: string | null }> | null;
 }
@@ -102,7 +101,6 @@ export function scoreFacts(read: ScoreRead, _as_of: string, options: ScoreFactsO
   const version = usePackage ? (deps ? newestPackage(deps, packagesLimit) : null) : (github ? newestRelease(github, read.github.url) : null);
   return [
     fact("created_at", github?.created_at, "github"),
-    fact("dependents", deps?.max_dependents, "depsDev"),
     fact("stars", github?.stars, "github"),
     fact("releases_total", github?.releases_total, "github"),
     fact("latest_version", version, usePackage ? "depsDev" : "github"),

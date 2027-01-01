@@ -17,7 +17,6 @@ const project: ProjectRef = {
 const ALL_IDS = [
   "created_at",
   "stars",
-  "dependents",
   "releases_total",
   "latest_version",
   "has_readme",
@@ -34,7 +33,6 @@ const asOf = "2026-01-01T00:00:00Z";
 const strongValues: Record<FactId, FactValue> = {
   created_at: "2015-01-01T00:00:00Z",
   stars: 50000,
-  dependents: 20000,
   releases_total: 40,
   latest_version: "v2.3.1",
   has_readme: true,
@@ -47,7 +45,6 @@ const strongValues: Record<FactId, FactValue> = {
 const weakValues: Record<FactId, FactValue> = {
   created_at: asOf,
   stars: 0,
-  dependents: 0,
   releases_total: 0,
   latest_version: "0.1.0",
   has_readme: false,
@@ -84,9 +81,9 @@ function pointsFor(overrides: Partial<Record<FactId, FactValue>>, id: string): n
 }
 
 describe("score table", () => {
-  it("adds up to 100 points", () => {
+  it("adds up to 80 points", () => {
     const total = SCORE_RULES.reduce((sum, rule) => sum + rule.max_points, 0);
-    expect(total).toBe(100);
+    expect(total).toBe(80);
   });
 });
 
@@ -94,7 +91,7 @@ describe("scoreAnswer", () => {
   it("gives 100 to a strong project with every reason", () => {
     const answer = scoreAnswer(project, makeFacts(), asOf);
     expect(answer.module).toBe("score");
-    expect(answer.formula_version).toBe("1");
+    expect(answer.formula_version).toBe("2");
     expect(answer.as_of).toBe(asOf);
     expect(answer.number).toBe(100);
     expect(answer.missing).toEqual([]);
@@ -110,7 +107,7 @@ describe("scoreAnswer", () => {
   });
 
   it("gives the same answer twice for the same facts", () => {
-    const facts = makeFacts({ stars: 250, dependents: 42 });
+    const facts = makeFacts({ stars: 250 });
     const first = scoreAnswer(project, facts, asOf);
     const second = scoreAnswer(project, facts, asOf);
     expect(second).toEqual(first);
@@ -166,16 +163,6 @@ describe("each step", () => {
     expect(pointsFor({ created_at: "2000-01-01T00:00:00Z" }, "age")).toBe(20);
   });
 
-  it("dependents grow across powers of ten to 10,000", () => {
-    expect(pointsFor({ dependents: 0 }, "dependents")).toBe(0);
-    expect(pointsFor({ dependents: 1 }, "dependents")).toBe(0);
-    expect(pointsFor({ dependents: 10 }, "dependents")).toBeCloseTo(5);
-    expect(pointsFor({ dependents: 100 }, "dependents")).toBeCloseTo(10);
-    expect(pointsFor({ dependents: 1000 }, "dependents")).toBeCloseTo(15);
-    expect(pointsFor({ dependents: 10000 }, "dependents")).toBe(20);
-    expect(pointsFor({ dependents: 100000 }, "dependents")).toBe(20);
-  });
-
   it("stars grow across powers of ten to 10,000", () => {
     expect(pointsFor({ stars: 0 }, "stars")).toBe(0);
     expect(pointsFor({ stars: 1 }, "stars")).toBe(0);
@@ -228,7 +215,7 @@ describe("missing facts", () => {
     const answer = scoreAnswer(project, makeFacts({ stars: null }), asOf);
     expect(answer.missing).toEqual(["stars"]);
     expect(reasonFor(answer.reasons, "stars").points).toBe(0);
-    // 90 of 100 points remain reachable, and all of them are earned.
+    // 70 of 80 points remain reachable, and all of them are earned.
     expect(answer.number).toBe(100);
     expect(checkAnswer(answer)).toEqual({ ok: true, valid: true });
   });

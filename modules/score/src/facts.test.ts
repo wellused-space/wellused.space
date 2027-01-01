@@ -44,15 +44,16 @@ describe("scoreFacts", () => {
     expect(value(facts, "created_at")).toMatchObject({ value: "2014-03-13T22:25:48Z", source: "GitHub", url: githubUrl, read_at: at });
     expect(value(facts, "latest_version")?.value).toBe("v1.17.3");
     expect(value(facts, "has_docs")?.value).toBe(true);
-    expect(value(facts, "dependents")?.value).toBe(depsExample.dependents.dependentCount);
+    expect(value(facts, "dependents")).toBeUndefined();
   });
   it("keeps a failed source unknown without hiding the other source", async () => {
     const github = await exampleGitHub();
     const facts = scoreFacts({ github: { ok: true, value: github, url: githubUrl, read_at: at }, depsDev: { ok: false, reason: "offline", url: depsUrl, read_at: at } }, at);
-    expect(value(facts, "dependents")).toMatchObject({ value: null, read_at: at, url: depsUrl });
+    expect(value(facts, "dependents")).toBeUndefined();
     expect(value(facts, "stars")?.value).toBe(50691);
     const answer = scoreAnswer(project, facts, at);
-    expect(answer.missing).toContain("dependents");
+    expect(answer.missing).not.toContain("dependents");
+    expect(answer.reasons.some(reason => reason.id === "dependents" || reason.fact_ids.includes("dependents"))).toBe(false);
     expect(answer.number).not.toBeNull();
   });
   it("uses the newest dated stable release and preserves explicit zero and false", async () => {
@@ -70,7 +71,7 @@ describe("scoreFacts", () => {
   it("falls back to a known package version only when there are no releases", async () => {
     const github = await exampleGitHub();
     github.releases = []; github.releases_total = 0;
-    const read: ScoreRead = { github: { ok: true, value: github, url: githubUrl, read_at: at }, depsDev: { ok: true, value: { complete: true, max_dependents: 0, packages: [{ version: "1.9.0" }, { version: "1.10.0" }] }, url: depsUrl, read_at: at } };
+    const read: ScoreRead = { github: { ok: true, value: github, url: githubUrl, read_at: at }, depsDev: { ok: true, value: { complete: true, packages: [{ version: "1.9.0" }, { version: "1.10.0" }] }, url: depsUrl, read_at: at } };
     expect(value(scoreFacts(read, at), "latest_version")).toMatchObject({ value: "1.10.0", source: "deps.dev", url: depsUrl });
     if (read.depsDev.ok) read.depsDev.value.complete = false;
     expect(value(scoreFacts(read, at), "latest_version")?.value).toBeNull();

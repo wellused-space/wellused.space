@@ -8,7 +8,7 @@
 
 import type { Fact, FactValue, Reason } from "@wellused/contract";
 
-export const SCORE_FORMULA_VERSION = "1";
+export const SCORE_FORMULA_VERSION = "2";
 
 export type ScoreRuleKind =
   | "age"
@@ -33,10 +33,9 @@ export interface ScoreRule {
 }
 
 /**
- * The score table. The maximum points add up to 100.
+ * The score table. The maximum points add up to 80.
  *
  * - age: 0 points at 0 years, all 20 at 5 years, evenly in between.
- * - dependents: 20 points across powers of ten up to 10,000.
  * - stars: 10 points across powers of ten up to 10,000.
  * - releases_total: 15 points evenly from 0 to 20 releases, then all.
  * - latest_version: 10 points for a stable 1.0.0 or later, with two or three
@@ -50,13 +49,6 @@ export const SCORE_RULES: readonly ScoreRule[] = Object.freeze([
     max_points: 20,
     kind: "age",
     limit: 5,
-  },
-  {
-    id: "dependents",
-    fact_id: "dependents",
-    max_points: 20,
-    kind: "log10",
-    limit: 10000,
   },
   {
     id: "stars",
@@ -172,25 +164,17 @@ function log10Rule(
   rule: ScoreRule,
   value: FactValue,
 ): { points: number; text: string } {
-  const noun =
-    rule.id === "dependents"
-      ? ["package", "packages"]
-      : ["star", "stars"];
-
   if (value === null) {
     return {
       points: 0,
-      text:
-        rule.id === "dependents"
-          ? "The number of packages that depend on it is not known yet."
-          : "The number of stars is not known yet.",
+      text: "The number of stars is not known yet.",
     };
   }
 
   if (typeof value !== "number" || !Number.isFinite(value)) {
     return {
       points: 0,
-      text: `The number of ${noun[1]} could not be read.`,
+      text: "The number of stars could not be read.",
     };
   }
 
@@ -204,13 +188,6 @@ function log10Rule(
   const points = rule.max_points * ratio;
   const shown = formatNumber(value);
 
-  if (rule.id === "dependents") {
-    const verb = value === 1 ? "depends" : "depend";
-    return {
-      points,
-      text: `${shown} ${plural(value, "package", "packages")} ${verb} on it.`,
-    };
-  }
   return {
     points,
     text: `It has ${shown} ${plural(value, "star", "stars")}.`,

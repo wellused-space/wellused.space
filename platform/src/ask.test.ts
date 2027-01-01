@@ -50,6 +50,16 @@ describe("ask", () => {
     expect(answers[0]?.[1]?.missing).toContain("scorecard");
     expect(answers[0]?.[0]?.number).not.toBeNull();
   });
+  it("does not include dependents in the score when deps.dev is unavailable", async () => {
+    const { options } = setup("deps.dev");
+    const answers = await askProjects(["hashicorp/terraform"], options);
+    const score = answers[0]![0]!;
+    expect(score.formula_version).toBe("2");
+    expect(score.facts.some(fact => fact.id === "dependents")).toBe(false);
+    expect(score.missing).not.toContain("dependents");
+    expect(score.reasons.some(reason => reason.id === "dependents" || reason.fact_ids.includes("dependents"))).toBe(false);
+    expect(score.number).not.toBeNull();
+  });
   it("rejects invalid and unknown projects", async () => {
     expect((await runCommand(["bad name"], setup().options)).code).toBe(1);
     const result = await runCommand(["missing/repo"], setup("/repos/missing/repo").options);

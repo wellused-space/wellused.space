@@ -1,6 +1,6 @@
 # Score: how mature is this project?
 
-The score is a number from 0 to 100 that says how mature an open source project looks: it has grown over time, other people use it, it is released with care, and it is explained well. Every point comes with a reason, and a missing fact is named as missing instead of being counted as bad.
+The score is a number from 0 to 100 that says how mature an open source project looks: it has grown over time, it is released with care, and it is explained well. Every point comes with a reason, and a missing fact is named as missing instead of being counted as bad.
 
 It does **not** say whether the project is secure, whether you may use its license, or whether somebody is still looking after it. Those are separate questions with their own answers.
 
@@ -11,7 +11,6 @@ All limits and points live in one table in [`src/rules.ts`](src/rules.ts).
 | Rule | Fact | Points | How points grow |
 |---|---|---:|---|
 | Age | `created_at` | 20 | None at 0 years, all at 5 years, evenly in between |
-| Dependents | `dependents` | 20 | Even across powers of ten, all at 10,000 |
 | Stars | `stars` | 10 | Even across powers of ten, all at 10,000 |
 | Releases | `releases_total` | 15 | Even from 0 to 20 releases, then all |
 | Stable release | `latest_version` | 10 | All for a stable 1.0.0 or later (two or three version parts, optional `v`), none before |
@@ -20,7 +19,11 @@ All limits and points live in one table in [`src/rules.ts`](src/rules.ts).
 | Contributing | `has_contributing` | 4 | All for true, none for false |
 | Governance | `has_governance` | 4 | All for true, none for false |
 | Changelog | `has_changelog` | 4 | All for true, none for false |
-| **Total** | | **100** | |
+| **Total** | | **80** | |
+
+The score is points earned divided by points that can be looked at, multiplied by 100.
+
+The number of dependent packages is not included because deps.dev counts dependents per version, and new versions can have no count for days. These counts do not reliably show project usage; see [the decision](../../docs/decisions/008-no-number-of-dependents.md).
 
 If less than half of all points can be reached because facts are missing, the answer has no number (`null`) and lists what is missing.
 
@@ -55,8 +58,7 @@ const answer = scoreAnswer(project, facts, as_of);
 ```
 
 GitHub supplies the repository facts, including docs presence (a docs folder
-or homepage). deps.dev supplies the maximum observed dependent count; it may
-be a lower bound when its read is incomplete. The newest dated non-prerelease
+or homepage). The newest dated non-prerelease
 GitHub release supplies the version. When GitHub confirms there are no
 releases, the adapter can use the greatest known stable numeric package
 version instead. It does not guess if dates, prerelease flags, package versions,
