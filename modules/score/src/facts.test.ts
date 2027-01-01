@@ -77,4 +77,40 @@ describe("scoreFacts", () => {
     github.releases_total = null;
     expect(value(scoreFacts(read, at), "latest_version")?.value).toBeNull();
   });
+  it.each([
+    ["terraform@1.2.3", "1.2.3"],
+    ["@hashicorp/terraform@1.2.3", "1.2.3"],
+    ["terraform-v1.2.3", "v1.2.3"],
+    ["terraform-1.2.3", "1.2.3"],
+    ["terraform/v1.2.3", "v1.2.3"],
+    ["release-1.2.3", "1.2.3"],
+    ["v1.2.3", "v1.2.3"],
+    ["terraform@1.2.3-rc.1", "terraform@1.2.3-rc.1"],
+    ["other text 1.2.3", "other text 1.2.3"],
+    ["terraform/1.2.3", "terraform/1.2.3"],
+  ])("reads release tag %s as %s", async (tag, expected) => {
+    const github = await exampleGitHub();
+    github.releases = [{ tag, date: "2026-01-01", prerelease: false }];
+    const read: ScoreRead = { github: { ok: true, value: github, url: githubUrl, read_at: at }, depsDev: { ok: false, reason: "offline", url: depsUrl, read_at: at } };
+    const facts = scoreFacts(read, at);
+    expect(value(facts, "latest_version")?.value).toBe(expected);
+    if (tag === "terraform@1.2.3") {
+      expect(scoreAnswer(project, facts, at).reasons.find(r => r.id === "latest_version")?.text).not.toContain("has not reached");
+    }
+  });
+  it("prefers the repository package, including names containing digits, or the newest stable release", async () => {
+    const github = await exampleGitHub();
+    github.releases = [
+      { tag: "other@9.0.0", date: "2026-12-01", prerelease: false },
+      { tag: "tool2-v1.2.3", date: "2026-01-01", prerelease: false },
+      { tag: "tool2@2.0.0-rc.1", date: "2026-12-02", prerelease: true },
+    ];
+    const read: ScoreRead = { github: { ok: true, value: github, url: "https://api.github.com/repos/example/tool2", read_at: at }, depsDev: { ok: false, reason: "offline", url: depsUrl, read_at: at } };
+    expect(value(scoreFacts(read, at), "latest_version")?.value).toBe("v1.2.3");
+    read.github.url = githubUrl;
+    expect(value(scoreFacts(read, at), "latest_version")?.value).toBe("9.0.0");
+    read.github.url = null;
+    expect(value(scoreFacts(read, at), "latest_version")?.value).toBe("9.0.0");
+  });
+
 });

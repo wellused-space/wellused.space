@@ -49,15 +49,36 @@ function compareVersions(a: string, b: string): number {
   return 0;
 }
 
-function newestRelease(data: ScoreGitHubData): string | null {
+/** Read the repository name only from the known GitHub repository address shape. */
+function repositoryName(address: string | null): string | null {
+  return address?.match(/^https?:\/\/[^/?#]+\/repos\/[^/?#]+\/([^/?#]+)\/?(?:[?#].*)?$/i)?.[1] ?? null;
+}
+
+/** Separate only recognized package-prefixed stable version tags. */
+function releaseTag(tag: string): { packageName: string; version: string } | null {
+  const match = /^(?:@([a-zA-Z0-9._~-]+)\/)?([a-zA-Z0-9._~-]+)@(v?\d+\.\d+(?:\.\d+)?(?:\+[0-9A-Za-z.-]+)?)$/.exec(tag)
+    ?? /^([a-zA-Z0-9._~-]+)(?:-(v?\d+\.\d+(?:\.\d+)?(?:\+[0-9A-Za-z.-]+)?)|\/(v\d+\.\d+(?:\.\d+)?(?:\+[0-9A-Za-z.-]+)?))$/.exec(tag);
+  if (!match) return null;
+  return tag.includes("@")
+    ? { packageName: match[2]!, version: match[3]! }
+    : { packageName: match[1]!, version: (match[2] ?? match[3])! };
+}
+
+function newestRelease(data: ScoreGitHubData, address: string | null): string | null {
   if (data.releases === null || data.releases.length === 0) return null;
   // An unknown date or prerelease flag could conceal a newer stable release.
   if (data.releases.some(r => r.prerelease === null || (r.prerelease === false && (r.date === null || Number.isNaN(Date.parse(r.date)))))) return null;
   const stable = data.releases.filter(r => r.prerelease === false);
-  stable.sort((a, b) => Date.parse(b.date!) - Date.parse(a.date!));
-  if (stable.length > 1 && Date.parse(stable[0]!.date!) === Date.parse(stable[1]!.date!)) return null;
-  const tag = stable[0]?.tag;
-  return typeof tag === "string" && tag.trim() !== "" ? tag : null;
+  const name = repositoryName(address);
+  const matching = name === null ? [] : stable.filter(r => {
+    const parsed = typeof r.tag === "string" ? releaseTag(r.tag) : null;
+    return parsed?.packageName.toLowerCase() === name.toLowerCase();
+  });
+  const candidates = matching.length > 0 ? matching : stable;
+  candidates.sort((a, b) => Date.parse(b.date!) - Date.parse(a.date!));
+  if (candidates.length > 1 && Date.parse(candidates[0]!.date!) === Date.parse(candidates[1]!.date!)) return null;
+  const tag = candidates[0]?.tag;
+  return typeof tag === "string" && tag.trim() !== "" ? (releaseTag(tag)?.version ?? tag) : null;
 }
 
 function newestPackage(data: ScoreDepsDevData, packagesLimit: number): string | null {
@@ -78,7 +99,7 @@ export function scoreFacts(read: ScoreRead, _as_of: string, options: ScoreFactsO
   });
   // A failed or truncated releases read is not evidence that there are no releases.
   const usePackage = github?.releases_total === 0 && github.releases !== null && github.releases.length === 0;
-  const version = usePackage ? (deps ? newestPackage(deps, packagesLimit) : null) : (github ? newestRelease(github) : null);
+  const version = usePackage ? (deps ? newestPackage(deps, packagesLimit) : null) : (github ? newestRelease(github, read.github.url) : null);
   return [
     fact("created_at", github?.created_at, "github"),
     fact("dependents", deps?.max_dependents, "depsDev"),
