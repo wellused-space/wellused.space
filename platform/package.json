@@ -6,6 +6,10 @@
   "main": "src/index.ts",
   "dependencies": {
     "@wellused/contract": "0.0.0",
-    "@wellused/sources": "0.0.0"
+    "@wellused/sources": "0.0.0",
+    "@wellused/score": "0.0.0",
+    "@wellused/security": "0.0.0",
+    "@wellused/license": "0.0.0",
+    "@wellused/upkeep": "0.0.0"
   }
 }
