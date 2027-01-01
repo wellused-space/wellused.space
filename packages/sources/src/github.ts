@@ -130,6 +130,9 @@ export type GitHubFacts = GitHubData;
 
 const DAY_MS = 24 * 60 * 60 * 1000;
 const YEAR_MS = 365 * DAY_MS;
+const PACKAGE_CHANGELOG_FOLDER_LIMIT = 3;
+const PACKAGE_CHANGELOG_REQUEST_TRIES = 1;
+const PACKAGES_DIRECTORY = "packages";
 
 interface ResolvedGitHubSettings {
   apiBaseUrl: string;
@@ -399,6 +402,34 @@ function presenceFromListings(
   if (found) return true;
   if (allKnown(listings)) return false;
   return null;
+}
+
+async function readPackageChangelog(
+  repoBase: string,
+  repositoryName: string,
+  root: ContentsRead,
+  options: GitHubOptions,
+): Promise<boolean | null> {
+  if (!root.known) return null;
+  if (!listingHasDir([root], PACKAGES_DIRECTORY)) {
+    return root.entries.some((entry) => entry.type === null || entry.name === null) ? null : false;
+  }
+  const packages = parseContents(await read(
+    `${repoBase}/contents/${PACKAGES_DIRECTORY}`,
+    { ...options, maxTries: PACKAGE_CHANGELOG_REQUEST_TRIES },
+  ));
+  if (!packages.known) return null;
+  const directories = packages.entries.filter((entry) => entry.type === "dir" && entry.name !== null);
+  const matching = directories.find((entry) => entry.name === repositoryName);
+  const selected = matching ? [matching] : directories.slice(0, PACKAGE_CHANGELOG_FOLDER_LIMIT);
+  const listings = await Promise.all(selected.map(async (entry) => parseContents(await read(
+    `${repoBase}/contents/${PACKAGES_DIRECTORY}/${encodeURIComponent(entry.name!)}`,
+    { ...options, maxTries: PACKAGE_CHANGELOG_REQUEST_TRIES },
+  ))));
+  if (listingHasFile(listings, CHANGELOG_STEMS)) return true;
+  if (packages.entries.some((entry) => entry.type === null || (entry.type === "dir" && entry.name === null))) return null;
+  if (listings.some((listing) => listing.entries.some((entry) => entry.type === null || entry.name === null))) return null;
+  return presenceFromListings(listings, false);
 }
 
 function combineYesNo(parts: ReadonlyArray<boolean | null>): boolean | null {
@@ -856,10 +887,13 @@ export async function readGitHub(
     listings,
     listingHasFile(listings, GOVERNANCE_STEMS),
   );
-  const has_changelog = presenceFromListings(
+  const existingChangelog = presenceFromListings(
     listings,
     listingHasFile(listings, CHANGELOG_STEMS),
   );
+  const has_changelog = existingChangelog === true
+    ? true
+    : combineYesNo([existingChangelog, await readPackageChangelog(repoBase, name, rootContents, options)]);
   const graphql = parseGraphQL(graphqlResult, settings);
   const has_security_policy = graphql.securityPolicy ?? presenceFromListings(
     listings,

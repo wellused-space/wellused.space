@@ -271,6 +271,59 @@ describe("readGitHub", () => {
     }
   });
 
+  it("does not request packages when the root has a changelog", async () => {
+    const { fetch, calls } = makeFetch();
+    expect((await readGitHub(example.project, optionsFor(fetch))).has_changelog).toBe(true);
+    expect(calls.some((call) => call.address.includes("/contents/packages"))).toBe(false);
+  });
+
+  it("checks the repository-named package in preference to other folders", async () => {
+    const base = makeFetch({ body: { contents: [{ name: "packages", type: "dir" }], github_contents: [], docs_contents: [] } });
+    const paths: string[] = [];
+    const fetch: GitHubOptions["fetch"] = async (address, init) => {
+      const path = urlOf(address).pathname;
+      if (path.includes("/contents/packages")) {
+        paths.push(path);
+        if (path.endsWith("/packages")) return jsonResponse([
+          { name: "other", type: "dir" }, { name: "terraform", type: "dir" },
+        ]);
+        return jsonResponse([{ name: "CHANGELOG.md", type: "file" }]);
+      }
+      return base.fetch!(address, init);
+    };
+    expect((await readGitHub(example.project, optionsFor(fetch))).has_changelog).toBe(true);
+    expect(paths).toEqual(["/repos/hashicorp/terraform/contents/packages", "/repos/hashicorp/terraform/contents/packages/terraform"]);
+  });
+
+  it.each([
+    { found: true, failure: false, expected: true },
+    { found: false, failure: false, expected: false },
+    { found: false, failure: true, expected: null },
+  ])("checks at most three other packages: $expected", async ({ found, failure, expected }) => {
+    const base = makeFetch({ body: { contents: [{ name: "packages", type: "dir" }], github_contents: [], docs_contents: [] } });
+    const paths: string[] = [];
+    const fetch: GitHubOptions["fetch"] = async (address, init) => {
+      const path = urlOf(address).pathname;
+      if (path.includes("/contents/packages")) {
+        paths.push(path);
+        if (path.endsWith("/packages")) return jsonResponse(["a", "b", "c", "d"].map(name => ({ name, type: "dir" })));
+        if (failure && path.endsWith("/b")) return jsonResponse({}, 500);
+        return jsonResponse(found && path.endsWith("/c") ? [{ name: "HISTORY.md", type: "file" }] : []);
+      }
+      return base.fetch!(address, init);
+    };
+    expect((await readGitHub(example.project, optionsFor(fetch))).has_changelog).toBe(expected);
+    expect(paths).toHaveLength(4);
+    expect(paths.some(path => path.endsWith("/d"))).toBe(false);
+  });
+
+  it("keeps an unreadable packages directory unknown", async () => {
+    const base = makeFetch({ body: { contents: [{ name: "packages", type: "dir" }], github_contents: [], docs_contents: [] } });
+    const fetch: GitHubOptions["fetch"] = async (address, init) =>
+      urlOf(address).pathname.endsWith("/contents/packages") ? jsonResponse({}, 500) : base.fetch!(address, init);
+    expect((await readGitHub(example.project, optionsFor(fetch))).has_changelog).toBeNull();
+  });
+
   it("handles organisation policy, bots, and known unanswered issues", async () => {
     const node = (comments: unknown[]) => ({
       createdAt: "2026-01-01T00:00:00Z", author: { __typename: "User", id: "author" },
