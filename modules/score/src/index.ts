@@ -6,6 +6,9 @@ import {
 } from "@wellused/contract";
 import { SCORE_FORMULA_VERSION, buildScoreReasons } from "./rules";
 
+export { scoreFacts, DEFAULT_SCORE_FACTS_OPTIONS } from "./facts";
+export type { ScoreRead, ScoreSource, ScoreGitHubData, ScoreDepsDevData, ScoreFactsOptions } from "./facts";
+
 export { SCORE_FORMULA_VERSION, SCORE_RULES, buildScoreReasons } from "./rules";
 
 /**
