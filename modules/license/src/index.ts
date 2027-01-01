@@ -39,3 +39,6 @@ export function licenseAnswer(
     as_of,
   );
 }
+
+export { licenseFacts, DEFAULT_LICENSE_FACTS_OPTIONS } from "./facts";
+export type { LicenseRead, LicenseFactsOptions } from "./facts";

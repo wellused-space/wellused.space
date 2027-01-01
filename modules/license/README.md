@@ -29,3 +29,11 @@ const answer = licenseAnswer(project, facts, as_of);
 ```
 
 The function is pure: the same facts and the same `as_of` date always give the same answer, and `as_of` is the only date it knows.
+
+## Facts from sources
+
+`licenseFacts(read, as_of, options)` converts the already-read GitHub data into facts; it does not make requests. Pass `project` and `github: { value, read_at }`, or a failed `github: { ok: false, reason, read_at }`. The caller records the GitHub read time. Facts contain source, API address and read time; missing data remains null. The SPDX table is deliberately small and does not interpret license expressions. Source-available terms that cannot be compared with copyleft categories remain unknown.
+
+History counts changes between known SPDX identifiers, not edits to the license file. An empty history gives zero; otherwise a known baseline at or before the window is required. Missing identifiers, ambiguous ordering, future dates, and a history reaching the reader's limit make the count unknown. The reader's bounded history normally does not include a baseline, so history facts can remain unknown even when current license facts are available. A restrictive change means loss of OSI approval or stronger copyleft; incomparable terms remain unknown.
+
+Options `githubApiBaseUrl`, `licenseYears`, and `licenseChangesLimit` default to `https://api.github.com`, 5 years (365 days each), and 10 entries. Set the period and limit to match the settings used by the GitHub reader. The fact id `license_changes_5y` is fixed by the formula even when the period is overridden.
