@@ -1,0 +1,17 @@
+intent: What the sources know about a real project is in its answers.
+name: the-last-gaps
+waves:
+- depends_on: []
+  id: 1
+  tasks:
+  - 1.1_how_fast_people_answer
+- depends_on:
+  - 1
+  id: 2
+  tasks:
+  - 2.1_packages_that_never_had_a_version
+- depends_on:
+  - 2
+  id: 3
+  tasks:
+  - 3.1_smaller_examples
