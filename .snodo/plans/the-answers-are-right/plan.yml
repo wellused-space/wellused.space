@@ -1,0 +1,31 @@
+intent: The answers about a real project are right, complete and easy to read.
+name: the-answers-are-right
+waves:
+- depends_on: []
+  id: 1
+  tasks:
+  - 1.1_questions_to_github_arrive
+  - 1.3_versions_with_a_name
+  - 1.2_how_many_depend_on_it
+- depends_on:
+  - 1
+  id: 2
+  tasks:
+  - 2.1_the_last_commit_and_the_license_before
+  - 2.2_sentences_that_read_well
+- depends_on:
+  - 2
+  id: 3
+  tasks:
+  - 3.1_changelogs_of_packages
+  - 3.2_how_much_is_known
+- depends_on:
+  - 3
+  id: 4
+  tasks:
+  - 3.3_one_request_to_deps_dev
+- depends_on:
+  - 4
+  id: 5
+  tasks:
+  - 4.1_three_real_projects
