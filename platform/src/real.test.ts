@@ -1,5 +1,6 @@
 import { expect, it } from "vitest";
 import { askProjects, type AskOptions } from "./ask";
+import { DEFAULT_UPKEEP_FACTS_OPTIONS } from "../../modules/upkeep/src/facts";
 // @ts-expect-error Node is available in Vitest.
 import { readFileSync } from "node:fs";
 
@@ -217,6 +218,27 @@ const expected =
     }
   ]
 };
+
+it("records why the saved Svelte issues cannot produce a median at the saved time", () => {
+  const request = saved.records.find(record => {
+    const body = record.body as { variables?: { owner?: string; name?: string } } | undefined;
+    return body?.variables?.owner === "sveltejs" && body.variables.name === "svelte";
+  });
+  const value = request?.value as { data: { repository: { issues: { nodes: Array<{
+    createdAt: string;
+    author: { id: number | string };
+    comments: { pageInfo: { hasNextPage: boolean }; nodes: Array<{ author: { id: number | string; __typename: string } }> };
+  }> } } } };
+  const issues = value.data.repository.issues.nodes;
+  const answered = issues.filter(issue => issue.comments.nodes.some(comment =>
+    comment.author.__typename !== "Bot" && comment.author.id !== issue.author.id
+  ));
+  const unanswered = issues.filter(issue => !answered.includes(issue));
+  expect(answered).toHaveLength(4);
+  const dayMs = 24 * 60 * 60 * 1000;
+  expect(unanswered.every(issue => !issue.comments.pageInfo.hasNextPage &&
+    Date.parse(saved.at) - Date.parse(issue.createdAt) < DEFAULT_UPKEEP_FACTS_OPTIONS.unansweredAgeDays * dayMs)).toBe(true);
+});
 
 it("replays the saved real source answers all the way to the four answers", async () => {
   const pending = [...saved.records];
