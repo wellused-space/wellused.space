@@ -103,6 +103,7 @@ describe("buildAnswer", () => {
       asOf,
     );
     expect(answer.number).toBe(50);
+    expect(answer.known_share).toBe(1);
     expect(answer.missing).toEqual([]);
     expect(answer.project).toEqual(project);
     expect(answer.formula_version).toBe("1.0.0");
@@ -134,6 +135,19 @@ describe("buildAnswer", () => {
     expect(answer.missing).toEqual(["b"]);
     // Half of all points are reachable, so the number is the share of those.
     expect(answer.number).toBe(100);
+    expect(answer.known_share).toBe(0.5);
+    expect(answer.facts[1]?.value).toBeNull();
+  });
+
+  it("reports 55% known without changing the number", () => {
+    const answer = buildAnswer(
+      "upkeep", project, [fact("a", 1), fact("b", null)],
+      [reason("r1", 55, 55, ["a"]), reason("r2", 0, 45, ["b"])],
+      "1.0.0", asOf,
+    );
+    expect(answer.number).toBe(100);
+    expect(answer.known_share).toBe(0.55);
+    expect(answer.facts[1]?.value).toBeNull();
   });
 
   it("gives no number when too few facts are present", () => {
@@ -147,6 +161,7 @@ describe("buildAnswer", () => {
     );
     expect(answer.missing).toEqual(["b"]);
     expect(answer.number).toBeNull();
+    expect(answer.known_share).toBe(0.25);
   });
 
   it("gives no number when the reachable share is just under the threshold", () => {
@@ -188,9 +203,9 @@ describe("buildAnswer", () => {
   });
 
   it("gives no number when there are no reasons or facts", () => {
-    expect(
-      buildAnswer("score", project, [], [], "1.0.0", asOf).number,
-    ).toBeNull();
+    const empty = buildAnswer("score", project, [], [], "1.0.0", asOf);
+    expect(empty.number).toBeNull();
+    expect(empty.known_share).toBe(0);
     expect(
       buildAnswer("score", project, [], [reason("r1", 1, 1, ["a"])], "1.0.0", asOf)
         .number,
@@ -203,6 +218,7 @@ describe("checkAnswer", () => {
     module: "score",
     project,
     number: 50,
+    known_share: 1,
     reasons: [reason("r1", 1, 2, ["a"])],
     missing: ["b"],
     facts: [fact("a", 1), fact("b", null)],
@@ -235,6 +251,13 @@ describe("checkAnswer", () => {
       expect(result.ok).toBe(false);
       if (!result.ok) expect(result.error).toContain("number");
     }
+  });
+
+  it("requires a finite known share between zero and one", () => {
+    for (const known_share of [undefined, null, -0.1, 1.1, NaN, Infinity]) {
+      expect(checkAnswer({ ...valid, known_share }).ok).toBe(false);
+    }
+    expect(checkAnswer({ ...valid, known_share: 0 }).ok).toBe(true);
   });
 
   it("rejects points over the maximum", () => {

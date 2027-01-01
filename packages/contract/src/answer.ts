@@ -32,6 +32,7 @@ export interface Answer {
   module: string;
   project: ProjectRef;
   number: number | null;
+  known_share: number;
   reasons: Reason[];
   missing: string[];
   facts: Fact[];
@@ -221,10 +222,10 @@ export function buildAnswer(
     earned += clampPoints(reason.points, maxPoints);
   }
 
+  const knownShare = totalMax > 0 ? reachableMax / totalMax : 0;
   let score: number | null = null;
   if (totalMax > 0 && reachableMax > 0) {
-    const reachableShare = reachableMax / totalMax;
-    if (reachableShare >= limits.minReachableShare) {
+    if (knownShare >= limits.minReachableShare) {
       const span = limits.maxScore - limits.minScore;
       score = Math.round((earned / reachableMax) * span + limits.minScore);
       score = Math.min(Math.max(score, limits.minScore), limits.maxScore);
@@ -235,6 +236,7 @@ export function buildAnswer(
     module,
     project: { ...project },
     number: score,
+    known_share: knownShare,
     reasons: reasons.map((reason) => ({
       ...reason,
       fact_ids: [...reason.fact_ids],
@@ -355,6 +357,10 @@ export function checkAnswer(value: unknown): AnswerCheck {
     ) {
       return fail("number must be a whole number from 0 to 100 or null");
     }
+  }
+
+  if (typeof value.known_share !== "number" || !Number.isFinite(value.known_share) || value.known_share < 0 || value.known_share > 1) {
+    return fail("known_share must be a finite number from 0 to 1");
   }
 
   if (!Array.isArray(value.reasons)) {

@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { askProjects, runCommand, type AskOptions } from "./ask";
+import { askProjects, formatAnswers, runCommand, type AskOptions } from "./ask";
 // @ts-expect-error Node is available in Vitest.
 import { readFileSync } from "node:fs";
 
@@ -32,6 +32,14 @@ function setup(fail = "") {
 }
 
 describe("ask", () => {
+  it("shows coverage beside incomplete answers, including when there is no number", async () => {
+    const { options } = setup();
+    const answer = (await askProjects(["hashicorp/terraform"], options))[0]![3]!;
+    const partial = { ...answer, number: 100, known_share: 0.55 };
+    expect(formatAnswers([[partial]], true)).toContain("upkeep: 100, from 55% of what we look at");
+    expect(formatAnswers([[{ ...partial, known_share: 1 }]], true)).toContain("upkeep: 100\nReasons:");
+    expect(formatAnswers([[{ ...partial, number: null, known_share: 0.25 }]], true)).toContain("upkeep: not enough known, from 25% of what we look at");
+  });
   it("reads saved examples once and shows independent answers with credit", async () => {
     const { options, calls } = setup();
     const result = await runCommand(["hashicorp/terraform"], options);

@@ -28,7 +28,8 @@ npm run ask -- owner/name another/project --json
 
 Up to five GitHub projects can be asked about at once. The command prints
 maturity (`score`), security, license and upkeep separately, including reasons,
-missing facts and source attribution. `--json` prints an array of four answer
+missing facts and source attribution. When not all points could be looked at,
+the command shows the known percentage; JSON always includes `known_share` (0 to 1). `--json` prints an array of four answer
 objects for one project, or an array of these arrays for several projects.
 A missing `GITHUB_TOKEN` is reported; unauthenticated GitHub requests may be
 rate-limited or unable to access data. JSON remains on stdout and warnings go
