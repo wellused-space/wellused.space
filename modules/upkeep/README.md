@@ -22,3 +22,24 @@ The points add up to 100. Between two steps points grow evenly.
 If `archived` is true, the number is 0 and the first reason says so.
 
 A fact with a null or absent value is listed as missing, and its points are not counted. When less than half of all points are reachable, the answer has no number (`null`).
+
+## Facts from sources
+
+`upkeepFacts(read, as_of, options)` converts already-read GitHub data to facts;
+it does not read a source or the clock. Supply `read.project` and optionally
+`read.github` as `{ value, read_at }`, or `{ ok: false, reason, read_at }`.
+The caller captures `read_at` when calling `readGitHub`, which does not return
+it. A missing read uses `as_of` as its timestamp. Each fact links to the
+relevant GitHub API endpoint. `githubApiBaseUrl`, `githubGraphqlUrl`, and
+`minAnswerSamples` can be configured; their defaults are exported as
+`DEFAULT_UPKEEP_FACTS_OPTIONS`.
+
+The median requires at least five observations by default. The current GitHub
+reader represents unanswered and unreadable observations alike as null, and
+discards their creation dates. Consequently, a sample containing any null has
+an unknown median: the open time cannot be calculated without guessing or
+silently excluding the item. The reader also supplies `pushed_at`, not the
+last commit date; a push can contain older commits, so `last_commit_at` remains
+unknown. Supporting those facts fully requires the source reader to retain the
+relevant dates. Release dates are taken from the latest dated release; if any
+release has an unknown date, the latest is unknown.
