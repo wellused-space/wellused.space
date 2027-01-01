@@ -1,5 +1,5 @@
 import type { Fact, ProjectRef } from "@wellused/contract";
-import type { GitHubData } from "../../../packages/sources/src/github";
+import type { AnswerObservation, GitHubData } from "../../../packages/sources/src/github";
 
 /** The caller supplies the timestamp because readGitHub returns only data. */
 export interface UpkeepRead {
@@ -11,20 +11,37 @@ export interface UpkeepFactsOptions {
   githubApiBaseUrl?: string;
   githubGraphqlUrl?: string;
   minAnswerSamples?: number;
+  unansweredAgeDays?: number;
+  maxUnreadFraction?: number;
 }
 
 export const DEFAULT_UPKEEP_FACTS_OPTIONS = Object.freeze({
   githubApiBaseUrl: "https://api.github.com",
   githubGraphqlUrl: "https://api.github.com/graphql",
   minAnswerSamples: 5,
+  unansweredAgeDays: 14,
+  maxUnreadFraction: 0.1,
 });
 
-function median(values: Array<number | null> | null | undefined, minimum: number): number | null {
-  if (!values || !Number.isFinite(minimum) || minimum < 1 || values.length < Math.ceil(minimum)) return null;
-  // A null may mean unanswered or unreadable; the reader retains neither the
-  // creation date nor the distinction. Dropping it would bias the median.
-  if (values.some(v => typeof v !== "number" || !Number.isFinite(v) || v < 0)) return null;
-  const sorted = (values as number[]).slice().sort((a, b) => a - b);
+const DAY_MS = 24 * 60 * 60 * 1000;
+
+function median(values: AnswerObservation[] | null | undefined, asOf: string, settings: Required<UpkeepFactsOptions>): number | null {
+  if (!values || !Number.isFinite(settings.minAnswerSamples) || settings.minAnswerSamples < 1 ||
+      !Number.isFinite(settings.unansweredAgeDays) || settings.unansweredAgeDays < 0 ||
+      !Number.isFinite(settings.maxUnreadFraction) || settings.maxUnreadFraction < 0 || settings.maxUnreadFraction > 1) return null;
+  const now = Date.parse(asOf);
+  const samples: number[] = [];
+  let unread = 0;
+  for (const value of values) {
+    if (typeof value === "number" && Number.isFinite(value) && value >= 0) samples.push(value);
+    else if (value && typeof value === "object" && typeof value.unanswered_at === "string") {
+      const age = (now - Date.parse(value.unanswered_at)) / DAY_MS;
+      if (!Number.isFinite(age) || age < 0) unread++;
+      else if (age > settings.unansweredAgeDays) samples.push(age);
+    } else unread++;
+  }
+  if (unread > values.length * settings.maxUnreadFraction || samples.length < Math.ceil(settings.minAnswerSamples)) return null;
+  const sorted = samples.sort((a, b) => a - b);
   const middle = Math.floor(sorted.length / 2);
   return sorted.length % 2 ? sorted[middle]! : (sorted[middle - 1]! + sorted[middle]!) / 2;
 }
@@ -49,8 +66,8 @@ export function upkeepFacts(read: UpkeepRead, as_of: string, options: UpkeepFact
     fact("last_release_at", latestRelease(data), `${repo}/releases`),
     fact("active_maintainers_90d", data?.active_maintainers_90d ?? null, `${repo}/commits`),
     fact("top_maintainer_share", data?.top_maintainer_share ?? null, `${repo}/commits`),
-    fact("median_issue_answer_days", median(data?.issue_answer_days, settings.minAnswerSamples), settings.githubGraphqlUrl),
-    fact("median_pr_answer_days", median(data?.pr_answer_days, settings.minAnswerSamples), settings.githubGraphqlUrl),
+    fact("median_issue_answer_days", median(data?.issue_answer_days, as_of, settings), settings.githubGraphqlUrl),
+    fact("median_pr_answer_days", median(data?.pr_answer_days, as_of, settings), settings.githubGraphqlUrl),
     fact("archived", data?.archived ?? null, repo),
   ];
 }

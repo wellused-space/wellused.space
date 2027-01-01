@@ -16,9 +16,8 @@ const projects = ["sveltejs/svelte", "expressjs/express", "sindresorhus/slugify"
 // Missing facts and their causes in the saved responses:
 // All projects: median_fix_days: OSV's version query does not supply the
 // fixed-release dates needed for the minimum number of known fixes.
-// All projects: median_issue_answer_days and median_pr_answer_days: the
-// sampled threads include unanswered or unreadable first answers, so a
-// complete, unbiased median cannot be calculated by the current reader.
+// Svelte: only four sampled issues have qualifying answers; all other
+// unanswered issues are younger than the 14-day waiting period.
 // slugify: has_docs: GitHub has no homepage and no docs directory; the reader
 // treats a null homepage as unknown rather than evidence of absence.
 // slugify: open_critical, open_high, open_other and exploited: the selected
@@ -81,8 +80,7 @@ const expected =
       "module": "upkeep",
       "number": 100,
       "missing": [
-        "median_issue_answer_days",
-        "median_pr_answer_days"
+        "median_issue_answer_days"
       ],
       "reasons": [
         "The last commit was less than a day ago, on 1 January 2027.",
@@ -90,7 +88,7 @@ const expected =
         "156 people made changes in the last 90 days.",
         "One person made 21% of the changes in the last year.",
         "How long it took to answer issues could not be read.",
-        "How long it took to answer pull requests could not be read."
+        "Half of the pull requests were answered within 0.03 days."
       ]
     }
   ],
@@ -141,18 +139,15 @@ const expected =
     },
     {
       "module": "upkeep",
-      "number": 100,
-      "missing": [
-        "median_issue_answer_days",
-        "median_pr_answer_days"
-      ],
+      "number": 99,
+      "missing": [],
       "reasons": [
         "The last commit was 3 days ago, on 29 December 2026.",
         "The last release was 84 days ago, on 9 October 2026.",
         "21 people made changes in the last 90 days.",
         "One person made 34% of the changes in the last year.",
-        "How long it took to answer issues could not be read.",
-        "How long it took to answer pull requests could not be read."
+        "Half of the issues were answered within 6.07 days.",
+        "Half of the pull requests were answered within 4.97 days."
       ]
     }
   ],
@@ -209,18 +204,15 @@ const expected =
     },
     {
       "module": "upkeep",
-      "number": 60,
-      "missing": [
-        "median_issue_answer_days",
-        "median_pr_answer_days"
-      ],
+      "number": 57,
+      "missing": [],
       "reasons": [
         "The last commit was 54 days ago, on 8 November 2026.",
         "The last release was 54 days ago, on 8 November 2026.",
         "1 person made changes in the last 90 days.",
         "One person made 94% of the changes in the last year.",
-        "How long it took to answer issues could not be read.",
-        "How long it took to answer pull requests could not be read."
+        "Half of the issues were answered within 1.97 days.",
+        "Half of the pull requests were answered within 116.68 days."
       ]
     }
   ]

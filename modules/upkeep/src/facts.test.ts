@@ -52,4 +52,25 @@ describe("upkeepFacts", () => {
     expect(values(read)).toMatchObject({ median_issue_answer_days: null, median_pr_answer_days: null });
     expect(upkeepFacts(read, at, { minAnswerSamples: 4 }).find(f => f.id === "median_issue_answer_days")?.value).toBe(2.5);
   });
+  it("counts old waits, excludes young waits, and limits unread threads for both kinds", async () => {
+    const read = await example();
+    if (!read.github || !("value" in read.github)) throw new Error("missing GitHub");
+    const now = Date.parse(at);
+    const date = (days: number) => new Date(now - days * 86400000).toISOString();
+    const sample = [1, 2, 3, 4, { unanswered_at: date(20) }, { unanswered_at: date(2) }];
+    read.github.value.issue_answer_days = sample;
+    read.github.value.pr_answer_days = sample;
+    expect(values(read)).toMatchObject({ median_issue_answer_days: 3, median_pr_answer_days: 3 });
+    read.github.value.issue_answer_days = [1, 2, 3, { unanswered_at: date(14) }, { unanswered_at: date(2) }];
+    expect(values(read).median_issue_answer_days).toBeNull();
+    read.github.value.issue_answer_days = [1, 2, 3, 4, 5, 6, 7, 8, 9, null];
+    expect(values(read).median_issue_answer_days).toBe(5);
+    read.github.value.issue_answer_days = [1, 2, 3, 4, 5, 6, 7, 8, null, null];
+    read.github.value.pr_answer_days = read.github.value.issue_answer_days;
+    expect(values(read)).toMatchObject({ median_issue_answer_days: null, median_pr_answer_days: null });
+    expect(upkeepFacts(read, at, { maxUnreadFraction: 0.2 }).find(f => f.id === "median_issue_answer_days")?.value).toBe(4.5);
+    read.github.value.pr_answer_days = [1, 2, 3, 4, { unanswered_at: date(15) }];
+    expect(upkeepFacts(read, at, { unansweredAgeDays: 20 }).find(f => f.id === "median_pr_answer_days")?.value).toBeNull();
+  });
+
 });

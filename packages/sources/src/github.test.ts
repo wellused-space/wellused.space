@@ -248,7 +248,7 @@ describe("readGitHub", () => {
     expect(result.issue_answer_days?.[3]).toBeCloseTo(1.9683449074074073, 10);
 
     expect(result.pr_answer_days).toHaveLength(5);
-    expect(result.pr_answer_days?.[0]).toBeNull();
+    expect(result.pr_answer_days?.[0]).toEqual({ unanswered_at: "2026-12-30T20:38:07Z" });
     expect(result.pr_answer_days?.[1]).toBeCloseTo(0.19265046296296295, 10);
     expect(result.pr_answer_days?.[4]).toBeCloseTo(0.5703356481481482, 10);
 
@@ -338,7 +338,7 @@ describe("readGitHub", () => {
     } } } } });
     const result = await readGitHub(example.project, optionsFor(fetch));
     expect(result.has_security_policy).toBe(true);
-    expect(result.issue_answer_days).toEqual([2, null]);
+    expect(result.issue_answer_days).toEqual([2, { unanswered_at: "2026-01-01T00:00:00Z" }]);
   });
 
   it("does not mistake truncated comments for an unanswered issue", async () => {
@@ -347,7 +347,7 @@ describe("readGitHub", () => {
         comments: { nodes: [], pageInfo: { hasNextPage: true } } }] },
       pullRequests: { nodes: [] },
     } } } } });
-    expect((await readGitHub(example.project, optionsFor(fetch))).issue_answer_days).toBeNull();
+    expect((await readGitHub(example.project, optionsFor(fetch))).issue_answer_days).toEqual([null]);
   });
 
   it("falls back when GraphQL has errors or no token", async () => {
@@ -461,7 +461,7 @@ describe("readGitHub", () => {
     expect(result.spdx_id).toBeNull();
     expect(result.has_license_file).toBe(true);
     expect(result.license_changes?.[0]?.spdx_id).toBeNull();
-    expect(result.issue_answer_days).toBeNull();
+    expect(result.issue_answer_days).toEqual([null, null]);
     expect(result.pr_answer_days).toBeNull();
     expect(result.has_docs).toBe(true);
   });

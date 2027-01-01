@@ -34,12 +34,6 @@ relevant GitHub API endpoint. `githubApiBaseUrl`, `githubGraphqlUrl`, and
 `minAnswerSamples` can be configured; their defaults are exported as
 `DEFAULT_UPKEEP_FACTS_OPTIONS`.
 
-The median requires at least five observations by default. The current GitHub
-reader represents unanswered and unreadable observations alike as null, and
-discards their creation dates. Consequently, a sample containing any null has
-an unknown median: the open time cannot be calculated without guessing or
-silently excluding the item. The reader also supplies `pushed_at`, not the
-last commit date; a push can contain older commits, so `last_commit_at` remains
-unknown. Supporting those facts fully requires the source reader to retain the
-relevant dates. Release dates are taken from the latest dated release; if any
-release has an unknown date, the latest is unknown.
+For issues and pull requests, the median counts the time until the first answer from someone other than the author or a bot; unanswered threads older than 14 days count their wait so far, and younger ones are left out. At least five observations are needed, and the median is unknown if more than a tenth of the threads could not be read; these limits are configurable with `minAnswerSamples`, `unansweredAgeDays`, and `maxUnreadFraction`.
+
+Release dates are taken from the latest dated release; if any release has an unknown date, the latest is unknown.

@@ -102,6 +102,8 @@ export interface GitHubOptions extends Omit<ReadJsonOptions, "settings"> {
   graphqlUrl?: string;
 }
 
+export type AnswerObservation = number | { unanswered_at: string } | null;
+
 export interface GitHubData {
   created_at: string | null;
   pushed_at: string | null;
@@ -122,8 +124,8 @@ export interface GitHubData {
   license_changes: GitHubLicenseChange[] | null;
   active_maintainers_90d: number | null;
   top_maintainer_share: number | null;
-  issue_answer_days: Array<number | null> | null;
-  pr_answer_days: Array<number | null> | null;
+  issue_answer_days: AnswerObservation[] | null;
+  pr_answer_days: AnswerObservation[] | null;
 }
 
 export type GitHubFacts = GitHubData;
@@ -608,8 +610,8 @@ function buildGraphQLQuery(
   return `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { isSecurityPolicyEnabled releases { totalCount } ${issueFields} ${prFields} } }`;
 }
 
-function daysToFirstAnswer(node: unknown): { known: boolean; days: number | null } {
-  const unknown = { known: false, days: null };
+function daysToFirstAnswer(node: unknown): AnswerObservation {
+  const unknown = null;
   if (!isRecord(node)) return unknown;
   const createdText = nullableDate(node.createdAt);
   const authorId = personId(node.author);
@@ -629,22 +631,21 @@ function daysToFirstAnswer(node: unknown): { known: boolean; days: number | null
     if (commentText === null) return unknown;
     const elapsed = Date.parse(commentText) - createdMs;
     if (elapsed < 0) return unknown;
-    return { known: true, days: elapsed / DAY_MS };
+    return elapsed / DAY_MS;
   }
-  return comments.pageInfo.hasNextPage ? unknown : { known: true, days: null };
+  return comments.pageInfo.hasNextPage ? unknown : { unanswered_at: createdText };
 }
 
-function parseAnswerDays(nodes: unknown, limit: number): Array<number | null> | null {
+function parseAnswerDays(nodes: unknown, limit: number): AnswerObservation[] | null {
   if (!Array.isArray(nodes)) return null;
-  const answers = nodes.slice(0, limit).map(daysToFirstAnswer);
-  return answers.every((answer) => answer.known) ? answers.map((answer) => answer.days) : null;
+  return nodes.slice(0, limit).map(daysToFirstAnswer);
 }
 
 interface GraphQLRead {
   releasesTotal: number | null;
   securityPolicy: boolean | null;
-  issueAnswerDays: Array<number | null> | null;
-  prAnswerDays: Array<number | null> | null;
+  issueAnswerDays: AnswerObservation[] | null;
+  prAnswerDays: AnswerObservation[] | null;
 }
 
 function parseGraphQL(
@@ -668,7 +669,7 @@ function parseGraphQL(
     : null;
   const releasesTotal = releases ? nullableNumber(releases.totalCount) : null;
 
-  let issueAnswerDays: Array<number | null> | null = null;
+  let issueAnswerDays: AnswerObservation[] | null = null;
   if (settings.issuesLimit > 0) {
     const issues = isRecord(repository.issues) ? repository.issues : null;
     issueAnswerDays =
@@ -679,7 +680,7 @@ function parseGraphQL(
     issueAnswerDays = [];
   }
 
-  let prAnswerDays: Array<number | null> | null = null;
+  let prAnswerDays: AnswerObservation[] | null = null;
   if (settings.pullRequestsLimit > 0) {
     const prs = isRecord(repository.pullRequests)
       ? repository.pullRequests
