@@ -79,7 +79,7 @@ export const DEFAULT_GITHUB_SETTINGS: Readonly<
   shareDays: 365,
   issuesLimit: 50,
   pullRequestsLimit: 50,
-  commentsLimit: 100,
+  commentsLimit: 10,
   commitPageSize: 100,
   maxCommitPages: 10,
 });
@@ -558,13 +558,11 @@ function parseLicenseSpdx(result: ReadResult): string | null {
 }
 
 function buildGraphQLQuery(
-  owner: string,
-  name: string,
   settings: ResolvedGitHubSettings,
 ): string {
   const authorFields =
-    "author { ... on User { id } ... on Bot { id } ... on Mannequin { id } ... on Organization { id } }";
-  const commentFields = `comments(first: ${settings.commentsLimit}) { nodes { createdAt ${authorFields} } }`;
+    "author { __typename ... on User { id } ... on Bot { id } ... on Mannequin { id } ... on Organization { id } }";
+  const commentFields = `comments(first: ${settings.commentsLimit}) { pageInfo { hasNextPage } nodes { createdAt ${authorFields} } }`;
   const issueFields =
     settings.issuesLimit > 0
       ? `issues(first: ${Math.min(100, settings.issuesLimit)}, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { createdAt ${authorFields} ${commentFields} } }`
@@ -573,44 +571,44 @@ function buildGraphQLQuery(
     settings.pullRequestsLimit > 0
       ? `pullRequests(first: ${Math.min(100, settings.pullRequestsLimit)}, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { createdAt ${authorFields} ${commentFields} } }`
       : "";
-  const ownerText = JSON.stringify(owner);
-  const nameText = JSON.stringify(name);
-  return `query { repository(owner: ${ownerText}, name: ${nameText}) { releases { totalCount } ${issueFields} ${prFields} } }`;
+  return `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { isSecurityPolicyEnabled releases { totalCount } ${issueFields} ${prFields} } }`;
 }
 
-function daysToFirstAnswer(node: unknown): number | null {
-  if (!isRecord(node)) return null;
+function daysToFirstAnswer(node: unknown): { known: boolean; days: number | null } {
+  const unknown = { known: false, days: null };
+  if (!isRecord(node)) return unknown;
   const createdText = nullableDate(node.createdAt);
-  if (createdText === null) return null;
-  const createdMs = Date.parse(createdText);
-  if (Number.isNaN(createdMs)) return null;
   const authorId = personId(node.author);
-  const comments = isRecord(node.comments) ? node.comments.nodes : null;
-  if (!Array.isArray(comments)) return null;
-  for (const comment of comments) {
-    if (!isRecord(comment)) continue;
+  if (createdText === null || authorId === null || !isRecord(node.comments)) return unknown;
+  const comments = node.comments;
+  if (!Array.isArray(comments.nodes) || !isRecord(comments.pageInfo) ||
+      typeof comments.pageInfo.hasNextPage !== "boolean") return unknown;
+  const createdMs = Date.parse(createdText);
+  for (const comment of comments.nodes) {
+    if (!isRecord(comment) || !isRecord(comment.author)) return unknown;
+    if (comment.author.__typename === "Bot") continue;
+    if (typeof comment.author.__typename !== "string") return unknown;
     const commentAuthor = personId(comment.author);
-    if (commentAuthor === null) continue;
-    if (authorId !== null && commentAuthor === authorId) continue;
+    if (commentAuthor === null) return unknown;
+    if (commentAuthor === authorId) continue;
     const commentText = nullableDate(comment.createdAt);
-    if (commentText === null) continue;
-    const commentMs = Date.parse(commentText);
-    if (Number.isNaN(commentMs)) continue;
-    return Math.max(0, (commentMs - createdMs) / DAY_MS);
+    if (commentText === null) return unknown;
+    const elapsed = Date.parse(commentText) - createdMs;
+    if (elapsed < 0) return unknown;
+    return { known: true, days: elapsed / DAY_MS };
   }
-  return null;
+  return comments.pageInfo.hasNextPage ? unknown : { known: true, days: null };
 }
 
-function parseAnswerDays(
-  nodes: unknown,
-  limit: number,
-): Array<number | null> | null {
+function parseAnswerDays(nodes: unknown, limit: number): Array<number | null> | null {
   if (!Array.isArray(nodes)) return null;
-  return nodes.slice(0, limit).map((node) => daysToFirstAnswer(node));
+  const answers = nodes.slice(0, limit).map(daysToFirstAnswer);
+  return answers.every((answer) => answer.known) ? answers.map((answer) => answer.days) : null;
 }
 
 interface GraphQLRead {
   releasesTotal: number | null;
+  securityPolicy: boolean | null;
   issueAnswerDays: Array<number | null> | null;
   prAnswerDays: Array<number | null> | null;
 }
@@ -621,12 +619,15 @@ function parseGraphQL(
 ): GraphQLRead {
   const value = valueOf(result);
   if (!isRecord(value)) {
-    return { releasesTotal: null, issueAnswerDays: null, prAnswerDays: null };
+    return { releasesTotal: null, securityPolicy: null, issueAnswerDays: null, prAnswerDays: null };
+  }
+  if (Array.isArray(value.errors) && value.errors.length > 0) {
+    return { releasesTotal: null, securityPolicy: null, issueAnswerDays: null, prAnswerDays: null };
   }
   const data = isRecord(value.data) ? value.data : value;
   const repository = isRecord(data.repository) ? data.repository : null;
   if (repository === null) {
-    return { releasesTotal: null, issueAnswerDays: null, prAnswerDays: null };
+    return { releasesTotal: null, securityPolicy: null, issueAnswerDays: null, prAnswerDays: null };
   }
   const releases = isRecord(repository.releases)
     ? repository.releases
@@ -655,7 +656,7 @@ function parseGraphQL(
     prAnswerDays = [];
   }
 
-  return { releasesTotal, issueAnswerDays, prAnswerDays };
+  return { releasesTotal, securityPolicy: nullableBoolean(repository.isSecurityPolicyEnabled), issueAnswerDays, prAnswerDays };
 }
 
 async function readLicenseHistory(
@@ -728,7 +729,8 @@ export async function readGitHub(
 
   const owner = typeof project?.owner === "string" ? project.owner.trim() : "";
   const name = typeof project?.name === "string" ? project.name.trim() : "";
-  if (owner === "" || name === "" || owner.includes("/") || name.includes("/")) {
+  if (!/^[A-Za-z0-9](?:[A-Za-z0-9-]{0,37}[A-Za-z0-9])?$/.test(owner) ||
+      !/^[A-Za-z0-9_.-]{1,100}$/.test(name) || name === "." || name === "..") {
     return {
       created_at: null,
       pushed_at: null,
@@ -762,9 +764,7 @@ export async function readGitHub(
   );
   const releasesAddress =
     `${repoBase}/releases?per_page=${releasesPageSize}`;
-  const graphqlQuery = buildGraphQLQuery(owner, name, settings);
-  const graphqlAddress =
-    `${settings.graphqlUrl}?query=${encodeURIComponent(graphqlQuery)}`;
+  const graphqlQuery = buildGraphQLQuery(settings);
 
   const maintainersSince = new Date(
     nowMs - settings.maintainersDays * DAY_MS,
@@ -806,7 +806,7 @@ export async function readGitHub(
       settings,
       options,
     ),
-    read(graphqlAddress, options),
+    readJson(settings.graphqlUrl.includes("?") ? settings.graphqlUrl : `${settings.graphqlUrl}?`, { ...options, jsonBody: { query: graphqlQuery, variables: { owner, name } } }),
   ]);
 
   const repo = recordOf(repoResult);
@@ -859,7 +859,8 @@ export async function readGitHub(
     listings,
     listingHasFile(listings, CHANGELOG_STEMS),
   );
-  const has_security_policy = presenceFromListings(
+  const graphql = parseGraphQL(graphqlResult, settings);
+  const has_security_policy = graphql.securityPolicy ?? presenceFromListings(
     listings,
     listingHasFile(listings, SECURITY_STEMS),
   );
@@ -882,15 +883,12 @@ export async function readGitHub(
 
   const spdx_id = parseLicenseSpdx(licenseResult);
 
-  const graphql = parseGraphQL(graphqlResult, settings);
   const releasesTotalFallback =
     releases !== null &&
     settings.releasesLimit <= releasesPageSize &&
     releases.length < settings.releasesLimit
       ? releases.length
-      : releases !== null && settings.releasesLimit === 0
-        ? 0
-        : null;
+      : null;
   const releases_total = graphql.releasesTotal ?? releasesTotalFallback;
 
   const active_maintainers_90d = maintainersResult.ok

@@ -67,6 +67,8 @@ type Route =
 interface RecordedCall {
   address: string;
   headers: Record<string, string>;
+  method: string;
+  body?: string;
 }
 
 interface FakeConfig {
@@ -143,9 +145,10 @@ function defaultBody(route: Route, url: SimpleUrl): { status: number; body: unkn
 function makeFetch(config: FakeConfig = {}) {
   const calls: RecordedCall[] = [];
   const fetch: GitHubOptions["fetch"] = async (address, init) => {
-    calls.push({ address, headers: { ...init.headers } });
+    calls.push({ address, headers: { ...init.headers }, method: init.method, body: init.body });
     const url = urlOf(address);
     const route = routeOf(url);
+    if (route === "graphql" && (init.method !== "POST" || !init.body || !JSON.parse(init.body).query)) return jsonResponse({}, 405);
     const fallback = defaultBody(route, url);
     let body: unknown = config.body?.[route] ?? fallback.body;
     let status = config.status?.[route] ?? fallback.status;
@@ -246,14 +249,55 @@ describe("readGitHub", () => {
     expect(text).not.toContain("ghp_test_token");
 
     const graphqlCall = calls.find((call) =>
-      call.address.startsWith("https://api.github.com/graphql?"),
+      call.address === "https://api.github.com/graphql?",
     );
     expect(graphqlCall).toBeDefined();
+    expect(graphqlCall?.method).toBe("POST");
+    expect(JSON.parse(graphqlCall?.body ?? "{}").variables).toEqual({ owner: example.project.owner, name: example.project.name });
+    expect(JSON.parse(graphqlCall?.body ?? "{}").query).toContain("repository(owner: $owner, name: $name)");
     expect(graphqlCall?.headers.authorization).toBe("Bearer ghp_test_token");
     expect(graphqlCall?.address).not.toContain("ghp_test_token");
     for (const call of calls) {
       expect(call.address.startsWith("https://api.github.com/")).toBe(true);
     }
+  });
+
+  it("handles organisation policy, bots, and known unanswered issues", async () => {
+    const node = (comments: unknown[]) => ({
+      createdAt: "2026-01-01T00:00:00Z", author: { __typename: "User", id: "author" },
+      comments: { pageInfo: { hasNextPage: false }, nodes: comments },
+    });
+    const { fetch } = makeFetch({ body: { graphql: { data: { repository: {
+      isSecurityPolicyEnabled: true, releases: { totalCount: 200 },
+      issues: { nodes: [node([
+        { createdAt: "2026-01-02T00:00:00Z", author: { __typename: "Bot", id: "bot" } },
+        { createdAt: "2026-01-03T00:00:00Z", author: { __typename: "User", id: "other" } },
+      ]), node([])] }, pullRequests: { nodes: [] },
+    } } } } });
+    const result = await readGitHub(example.project, optionsFor(fetch));
+    expect(result.has_security_policy).toBe(true);
+    expect(result.issue_answer_days).toEqual([2, null]);
+  });
+
+  it("does not mistake truncated comments for an unanswered issue", async () => {
+    const { fetch } = makeFetch({ body: { graphql: { data: { repository: {
+      issues: { nodes: [{ createdAt: "2026-01-01T00:00:00Z", author: { id: "a" },
+        comments: { nodes: [], pageInfo: { hasNextPage: true } } }] },
+      pullRequests: { nodes: [] },
+    } } } } });
+    expect((await readGitHub(example.project, optionsFor(fetch))).issue_answer_days).toBeNull();
+  });
+
+  it("falls back when GraphQL has errors or no token", async () => {
+    const bad = makeFetch({ body: { graphql: { errors: [{ message: "denied" }], data: example.graphql } } });
+    const result = await readGitHub(example.project, optionsFor(bad.fetch));
+    expect(result.issue_answer_days).toBeNull();
+    expect(result.releases_total).toBe(5);
+    expect(result.has_security_policy).toBe(false);
+    const noToken = makeFetch({ status: { graphql: 401 } });
+    const without = await readGitHub(example.project, optionsFor(noToken.fetch, { token: undefined }));
+    expect(without.issue_answer_days).toBeNull();
+    expect(noToken.calls.find((call) => call.address.endsWith("/graphql?"))?.headers.authorization).toBeUndefined();
   });
 
   it("keeps the saved example free of people's names and email addresses", () => {
@@ -355,7 +399,7 @@ describe("readGitHub", () => {
     expect(result.spdx_id).toBeNull();
     expect(result.has_license_file).toBe(true);
     expect(result.license_changes?.[0]?.spdx_id).toBeNull();
-    expect(result.issue_answer_days).toEqual([null, null]);
+    expect(result.issue_answer_days).toBeNull();
     expect(result.pr_answer_days).toBeNull();
     expect(result.has_docs).toBe(true);
   });

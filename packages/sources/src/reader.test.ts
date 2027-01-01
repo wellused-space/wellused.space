@@ -83,6 +83,30 @@ describe("readJson", () => {
     expect(calls[0]?.headers.accept).toBe("application/json");
   });
 
+  it("sends JSON via POST on every retry with the usual protections", async () => {
+    const requests: Array<{ method: string; body?: string; headers: Record<string, string> }> = [];
+    const reader = makeReader([reply(503, {}), reply(200, { ok: true })], { jsonBody: { query: "query { viewer { id } }" }, token: "secret" });
+    const fetch = reader.fullOptions.fetch;
+    reader.fullOptions.fetch = async (address, init) => {
+      requests.push({ method: init.method, body: init.body, headers: init.headers });
+      return fetch(address, init);
+    };
+    expect((await readJson(URL_OK, reader.fullOptions)).ok).toBe(true);
+    expect(requests).toHaveLength(2);
+    for (const request of requests) {
+      expect(request.method).toBe("POST");
+      expect(JSON.parse(request.body ?? "{}")).toEqual({ query: "query { viewer { id } }" });
+      expect(request.headers["content-type"]).toBe("application/json");
+      expect(request.headers.authorization).toBe("Bearer secret");
+      expect(request.body).not.toContain("secret");
+    }
+    const blocked = makeReader([reply(200, {})], { jsonBody: {} });
+    expect((await readJson("https://evil.example/", blocked.fullOptions)).ok).toBe(false);
+    expect(blocked.calls).toHaveLength(0);
+    const large = makeReader([reply(200, { value: "oversize" })], { jsonBody: {}, maxBytes: 2 });
+    expect((await readJson(URL_OK, large.fullOptions)).ok).toBe(false);
+  });
+
   it("treats 404 as not found and does not try again", async () => {
     const { fullOptions, calls } = makeReader([
       reply(404, { message: "Not Found" }),
