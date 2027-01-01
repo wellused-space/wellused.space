@@ -51,6 +51,7 @@ export interface GitHubLimits {
   /** The period in days for the largest share of commits. */
   shareDays?: number;
   /** How many of the newest issues are read. */
+  answerAgeDays?: number;
   issuesLimit?: number;
   /** How many of the newest pull requests are read. */
   pullRequestsLimit?: number;
@@ -78,6 +79,7 @@ export const DEFAULT_GITHUB_SETTINGS: Readonly<
   licenseChangesLimit: 10,
   maintainersDays: 90,
   shareDays: 365,
+  answerAgeDays: 14,
   issuesLimit: 50,
   pullRequestsLimit: 50,
   commentsLimit: 10,
@@ -93,6 +95,7 @@ export interface GitHubOptions extends Omit<ReadJsonOptions, "settings"> {
   licenseChangesLimit?: number;
   maintainersDays?: number;
   shareDays?: number;
+  answerAgeDays?: number;
   issuesLimit?: number;
   pullRequestsLimit?: number;
   commentsLimit?: number;
@@ -144,6 +147,7 @@ interface ResolvedGitHubSettings {
   licenseChangesLimit: number;
   maintainersDays: number;
   shareDays: number;
+  answerAgeDays: number;
   issuesLimit: number;
   pullRequestsLimit: number;
   commentsLimit: number;
@@ -220,6 +224,7 @@ function resolveSettings(options: GitHubOptions): ResolvedGitHubSettings {
       pickNumber(options, "shareDays", defaults.shareDays),
       1,
     ),
+    answerAgeDays: wholeAtLeast(pickNumber(options, "answerAgeDays", defaults.answerAgeDays), 0),
     issuesLimit: wholeAtLeast(
       pickNumber(options, "issuesLimit", defaults.issuesLimit),
       0,
@@ -599,15 +604,12 @@ function buildGraphQLQuery(
   const authorFields =
     "author { __typename ... on User { id } ... on Bot { id } ... on Mannequin { id } ... on Organization { id } }";
   const commentFields = `comments(first: ${settings.commentsLimit}) { pageInfo { hasNextPage } nodes { createdAt ${authorFields} } }`;
-  const issueFields =
-    settings.issuesLimit > 0
-      ? `issues(first: ${Math.min(100, settings.issuesLimit)}, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { createdAt ${authorFields} ${commentFields} } }`
-      : "";
-  const prFields =
-    settings.pullRequestsLimit > 0
-      ? `pullRequests(first: ${Math.min(100, settings.pullRequestsLimit)}, orderBy: {field: CREATED_AT, direction: DESC}) { nodes { createdAt ${authorFields} ${commentFields} } }`
-      : "";
-  return `query($owner: String!, $name: String!) { repository(owner: $owner, name: $name) { isSecurityPolicyEnabled releases { totalCount } ${issueFields} ${prFields} } }`;
+  const issueFields = settings.issuesLimit > 0
+    ? `issues: search(query: $issueSearch, type: ISSUE, first: ${Math.min(100, settings.issuesLimit)}) { nodes { ... on Issue { createdAt ${authorFields} ${commentFields} } } }` : "";
+  const prFields = settings.pullRequestsLimit > 0
+    ? `pullRequests: search(query: $prSearch, type: ISSUE, first: ${Math.min(100, settings.pullRequestsLimit)}) { nodes { ... on PullRequest { createdAt ${authorFields} ${commentFields} } } }` : "";
+  const variables = `${settings.issuesLimit > 0 ? ", $issueSearch: String!" : ""}${settings.pullRequestsLimit > 0 ? ", $prSearch: String!" : ""}`;
+  return `query($owner: String!, $name: String!${variables}) { repository(owner: $owner, name: $name) { isSecurityPolicyEnabled releases { totalCount } } ${issueFields} ${prFields} }`;
 }
 
 function daysToFirstAnswer(node: unknown): AnswerObservation {
@@ -671,7 +673,7 @@ function parseGraphQL(
 
   let issueAnswerDays: AnswerObservation[] | null = null;
   if (settings.issuesLimit > 0) {
-    const issues = isRecord(repository.issues) ? repository.issues : null;
+    const issues = isRecord(data.issues) ? data.issues : null;
     issueAnswerDays =
       issues === null
         ? null
@@ -682,8 +684,8 @@ function parseGraphQL(
 
   let prAnswerDays: AnswerObservation[] | null = null;
   if (settings.pullRequestsLimit > 0) {
-    const prs = isRecord(repository.pullRequests)
-      ? repository.pullRequests
+    const prs = isRecord(data.pullRequests)
+      ? data.pullRequests
       : null;
     prAnswerDays =
       prs === null ? null : parseAnswerDays(prs.nodes, settings.pullRequestsLimit);
@@ -798,6 +800,12 @@ export async function readGitHub(
   const releasesAddress =
     `${repoBase}/releases?per_page=${releasesPageSize}`;
   const graphqlQuery = buildGraphQLQuery(settings);
+  const cutoff = new Date(nowMs - settings.answerAgeDays * DAY_MS).toISOString();
+  const searchBase = `repo:${owner}/${name} created:<${cutoff} sort:created-desc`;
+  const variables = { owner, name,
+    ...(settings.issuesLimit > 0 ? { issueSearch: `${searchBase} is:issue` } : {}),
+    ...(settings.pullRequestsLimit > 0 ? { prSearch: `${searchBase} is:pr` } : {}),
+  };
 
   const maintainersSince = new Date(
     nowMs - settings.maintainersDays * DAY_MS,
@@ -839,7 +847,7 @@ export async function readGitHub(
       settings,
       options,
     ),
-    readJson(settings.graphqlUrl.includes("?") ? settings.graphqlUrl : `${settings.graphqlUrl}?`, { ...options, jsonBody: { query: graphqlQuery, variables: { owner, name } } }),
+    readJson(settings.graphqlUrl.includes("?") ? settings.graphqlUrl : `${settings.graphqlUrl}?`, { ...options, jsonBody: { query: graphqlQuery, variables } }),
   ]);
 
   const repo = recordOf(repoResult);

@@ -1,6 +1,5 @@
 import { expect, it } from "vitest";
 import { askProjects, type AskOptions } from "./ask";
-import { DEFAULT_UPKEEP_FACTS_OPTIONS } from "../../modules/upkeep/src/facts";
 // @ts-expect-error Node is available in Vitest.
 import { readFileSync } from "node:fs";
 
@@ -17,8 +16,6 @@ const projects = ["sveltejs/svelte", "expressjs/express", "sindresorhus/slugify"
 // Missing facts and their causes in the saved responses:
 // All projects: median_fix_days: OSV's version query does not supply the
 // fixed-release dates needed for the minimum number of known fixes.
-// Svelte: only four sampled issues have qualifying answers; all other
-// unanswered issues are younger than the 14-day waiting period.
 // slugify: has_docs: GitHub has no homepage and no docs directory; the reader
 // treats a null homepage as unknown rather than evidence of absence.
 // slugify: open_critical, open_high, open_other and exploited: the selected
@@ -79,17 +76,15 @@ const expected =
     },
     {
       "module": "upkeep",
-      "number": 100,
-      "missing": [
-        "median_issue_answer_days"
-      ],
+      "number": 95,
+      "missing": [],
       "reasons": [
         "The last commit was less than a day ago, on 1 January 2027.",
         "The last release was 2 days ago, on 30 December 2026.",
         "156 people made changes in the last 90 days.",
         "One person made 21% of the changes in the last year.",
-        "How long it took to answer issues could not be read.",
-        "Half of the pull requests were answered within 0.03 days."
+        "Half of the issues were answered within 16 days.",
+        "Half of the pull requests were answered within 14 days."
       ]
     }
   ],
@@ -140,15 +135,15 @@ const expected =
     },
     {
       "module": "upkeep",
-      "number": 99,
+      "number": 98,
       "missing": [],
       "reasons": [
         "The last commit was 3 days ago, on 29 December 2026.",
         "The last release was 84 days ago, on 9 October 2026.",
         "21 people made changes in the last 90 days.",
         "One person made 34% of the changes in the last year.",
-        "Half of the issues were answered within 6.07 days.",
-        "Half of the pull requests were answered within 4.97 days."
+        "Half of the issues were answered within 14 days.",
+        "Half of the pull requests were answered within a day."
       ]
     }
   ],
@@ -212,32 +207,23 @@ const expected =
         "The last release was 54 days ago, on 8 November 2026.",
         "1 person made changes in the last 90 days.",
         "One person made 94% of the changes in the last year.",
-        "Half of the issues were answered within 1.97 days.",
-        "Half of the pull requests were answered within 116.68 days."
+        "Half of the issues were answered within 2 days.",
+        "Half of the pull requests were answered within 117 days."
       ]
     }
   ]
 };
 
-it("records why the saved Svelte issues cannot produce a median at the saved time", () => {
-  const request = saved.records.find(record => {
-    const body = record.body as { variables?: { owner?: string; name?: string } } | undefined;
-    return body?.variables?.owner === "sveltejs" && body.variables.name === "svelte";
-  });
-  const value = request?.value as { data: { repository: { issues: { nodes: Array<{
-    createdAt: string;
-    author: { id: number | string };
-    comments: { pageInfo: { hasNextPage: boolean }; nodes: Array<{ author: { id: number | string; __typename: string } }> };
-  }> } } } };
-  const issues = value.data.repository.issues.nodes;
-  const answered = issues.filter(issue => issue.comments.nodes.some(comment =>
-    comment.author.__typename !== "Bot" && comment.author.id !== issue.author.id
-  ));
-  const unanswered = issues.filter(issue => !answered.includes(issue));
-  expect(answered).toHaveLength(4);
-  const dayMs = 24 * 60 * 60 * 1000;
-  expect(unanswered.every(issue => !issue.comments.pageInfo.hasNextPage &&
-    Date.parse(saved.at) - Date.parse(issue.createdAt) < DEFAULT_UPKEEP_FACTS_OPTIONS.unansweredAgeDays * dayMs)).toBe(true);
+it("samples old threads for the busy projects without retaining person identities", () => {
+  for (const owner of ["sveltejs", "expressjs"]) {
+    const request = saved.records.find(record => (record.body as any)?.variables?.owner === owner)!;
+    const data = (request.value as any).data;
+    for (const kind of ["issues", "pullRequests"]) {
+      expect(data[kind].nodes).toHaveLength(50);
+      expect(data[kind].nodes.every((node: any) => Date.parse(node.createdAt) < Date.parse(saved.at) - 14 * 86400000)).toBe(true);
+    }
+    expect(JSON.stringify(data)).not.toMatch(/"(?:login|name|email)":/);
+  }
 });
 
 it("replays the saved real source answers all the way to the four answers", async () => {

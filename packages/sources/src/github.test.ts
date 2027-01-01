@@ -162,6 +162,11 @@ function makeFetch(config: FakeConfig = {}) {
     if (config.body?.[route] !== undefined) status = config.status?.[route] ?? 200;
     const transform = config.transform?.[route];
     if (transform !== undefined) body = transform(body, url);
+    if (route === "graphql" && config.body?.graphql && typeof body === "object" && body !== null && "data" in body) {
+      const data = (body as any).data;
+      if (data?.repository?.issues) data.issues = data.repository.issues;
+      if (data?.repository?.pullRequests) data.pullRequests = data.repository.pullRequests;
+    }
     return jsonResponse(body, status);
   };
   return { fetch, calls };
@@ -262,8 +267,13 @@ describe("readGitHub", () => {
     );
     expect(graphqlCall).toBeDefined();
     expect(graphqlCall?.method).toBe("POST");
-    expect(JSON.parse(graphqlCall?.body ?? "{}").variables).toEqual({ owner: example.project.owner, name: example.project.name });
+    expect(JSON.parse(graphqlCall?.body ?? "{}").variables).toMatchObject({ owner: example.project.owner, name: example.project.name,
+      issueSearch: `repo:${example.project.owner}/${example.project.name} created:<${new Date(NOW - 14 * 86400000).toISOString()} sort:created-desc is:issue`,
+      prSearch: `repo:${example.project.owner}/${example.project.name} created:<${new Date(NOW - 14 * 86400000).toISOString()} sort:created-desc is:pr` });
+    expect(JSON.parse(graphqlCall?.body ?? "{}").query).toContain("issues: search(query: $issueSearch, type: ISSUE, first: 50)");
     expect(JSON.parse(graphqlCall?.body ?? "{}").query).toContain("repository(owner: $owner, name: $name)");
+    expect(JSON.parse(graphqlCall?.body ?? "{}").query).toContain("isSecurityPolicyEnabled releases { totalCount }");
+    expect(calls.filter(call => call.address.endsWith("/graphql?"))).toHaveLength(1);
     expect(graphqlCall?.headers.authorization).toBe("Bearer ghp_test_token");
     expect(graphqlCall?.address).not.toContain("ghp_test_token");
     for (const call of calls) {
@@ -322,6 +332,18 @@ describe("readGitHub", () => {
     const fetch: GitHubOptions["fetch"] = async (address, init) =>
       urlOf(address).pathname.endsWith("/contents/packages") ? jsonResponse({}, 500) : base.fetch!(address, init);
     expect((await readGitHub(example.project, optionsFor(fetch))).has_changelog).toBeNull();
+  });
+
+  it("uses a configurable cutoff and refuses search syntax in project names", async () => {
+    const { fetch, calls } = makeFetch();
+    await readGitHub(example.project, optionsFor(fetch, { answerAgeDays: 30 }));
+    const graphql = calls.filter(call => call.address.endsWith("/graphql?"));
+    expect(graphql).toHaveLength(1);
+    const variables = JSON.parse(graphql[0]!.body!).variables;
+    expect(variables.issueSearch).toContain(`created:<${new Date(NOW - 30 * 86400000).toISOString()}`);
+    const invalid = makeFetch();
+    await readGitHub({ owner: "owner", name: "repo is:pr" }, optionsFor(invalid.fetch));
+    expect(invalid.calls).toHaveLength(0);
   });
 
   it("handles organisation policy, bots, and known unanswered issues", async () => {

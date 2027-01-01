@@ -47,4 +47,4 @@ sorted by name. At most `packagesLimit` packages are returned (default 5).
 stable version, and all discovered packages fit in the returned list. A package
 without a recognized stable version has a null version and a reason.
 
-GitHub answer-time samples contain elapsed days for answered threads, `{ unanswered_at: date }` for known unanswered threads, and `null` for unreadable threads. A null sample array means the collection itself could not be read; no person identifiers are retained.
+GitHub searches for the newest 50 issues and 50 pull requests created more than 14 days before the caller-supplied time; `answerAgeDays`, `issuesLimit`, and `pullRequestsLimit` are configurable. Answer-time samples contain elapsed days for answered threads, `{ unanswered_at: date }` for known unanswered threads, and `null` for unreadable threads. A null sample array means the collection itself could not be read; no person identifiers are retained.

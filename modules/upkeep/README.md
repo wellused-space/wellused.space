@@ -34,6 +34,6 @@ relevant GitHub API endpoint. `githubApiBaseUrl`, `githubGraphqlUrl`, and
 `minAnswerSamples` can be configured; their defaults are exported as
 `DEFAULT_UPKEEP_FACTS_OPTIONS`.
 
-For issues and pull requests, the median counts the time until the first answer from someone other than the author or a bot; unanswered threads older than 14 days count their wait so far, and younger ones are left out. At least five observations are needed, and the median is unknown if more than a tenth of the threads could not be read; these limits are configurable with `minAnswerSamples`, `unansweredAgeDays`, and `maxUnreadFraction`.
+For issues and pull requests, we take the 50 newest created more than 14 days ago and measure the time to the first answer from someone other than the author or a bot; those without an answer count their wait so far. At least five readable threads are needed, and the median is unknown if more than a tenth could not be read.
 
 Release dates are taken from the latest dated release; if any release has an unknown date, the latest is unknown.

@@ -164,17 +164,17 @@ function numberReason(
       };
     }
     case "median_issue_answer_days": {
-      const shown = formatNumber(value);
+      const shown = value < 1 ? "a day" : `${Math.round(value)} ${plural(Math.round(value), "day", "days")}`;
       return {
         points,
-        text: `Half of the issues were answered within ${shown} ${plural(value, "day", "days")}.`,
+        text: `Half of the issues were answered within ${shown}.`,
       };
     }
     case "median_pr_answer_days": {
-      const shown = formatNumber(value);
+      const shown = value < 1 ? "a day" : `${Math.round(value)} ${plural(Math.round(value), "day", "days")}`;
       return {
         points,
-        text: `Half of the pull requests were answered within ${shown} ${plural(value, "day", "days")}.`,
+        text: `Half of the pull requests were answered within ${shown}.`,
       };
     }
     default:
