@@ -47,14 +47,16 @@ https://docs.deps.dev/api/ and https://creativecommons.org/licenses/by/4.0/.
 `platform/src/examples/real.json` contains source responses read on 1 January
 2027 for Svelte, Express and slugify. They are reduced to reader fields; person
 names and email addresses are excluded and person IDs are replaced consistently.
+Commit histories, release lists and package versions have been shortened; the
+replayed numbers describe these samples, not the live projects.
 `platform/src/real.test.ts` replays only the recorded method, address and body,
 without network access, and records the numbers, sentences and missing facts.
 The capture uses `gh auth token` only in memory; the token is not in the fixture.
 
 The regression also exposes limitations: security facts currently ignore
 incomplete deps.dev mappings, so some vulnerability counts can appear complete
-when they are not; and license text calls the default-branch license the latest
+when they are not (shortening the fixture can also hide that incompleteness); and license text calls the default-branch license the latest
 release's license without reading that release's tag. Do not rely on those
-claims as complete evidence. Svelte’s one-year commit history also filled the
-reader’s page limit, yet its maintainer-share sentence treats the truncated
-sample as a full year.
+claims as complete evidence. The shortened commit histories are also treated
+as complete windows by the reader, so contributor counts and maintainer shares
+represent only the saved sample.

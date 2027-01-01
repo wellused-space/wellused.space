@@ -10,21 +10,20 @@ interface SavedRequest {
   status: number;
   value: unknown;
 }
-const saved: { at: string; records: SavedRequest[] } = JSON.parse(readFileSync("platform/src/examples/real.json", "utf8"));
+const fixture = readFileSync("platform/src/examples/real.json", "utf8");
+const saved: { at: string; records: SavedRequest[] } = JSON.parse(fixture);
 const projects = ["sveltejs/svelte", "expressjs/express", "sindresorhus/slugify"];
 
-// Missing facts and their causes in the saved responses:
-// All projects: median_fix_days: OSV's version query does not supply the
-// fixed-release dates needed for the minimum number of known fixes.
-// slugify: has_docs: GitHub has no homepage and no docs directory; the reader
-// treats a null homepage as unknown rather than evidence of absence.
-// The deps.dev project-version results for svelte and express reach the 1500
-// entry limit, and slugify has more mapped packages than the replay limit. The security
-// module currently ignores that completeness flag: its svelte/express counts
-// must not be interpreted as complete. The license module's "latest release"
-// sentence uses the current default-branch license, not a release-tag read.
-// Svelte fills all ten pages of the one-year commit window, but the GitHub
-// reader still reports a share as though the window were complete.
+// These explain missing facts in the replay, not necessarily the live projects.
+const missingReasons: Record<string, Record<string, string>> = {
+  "sveltejs/svelte": { median_fix_days: "OSV's version query does not provide enough fixed-release dates to calculate the median." },
+  "expressjs/express": { median_fix_days: "OSV's version query does not provide enough fixed-release dates to calculate the median." },
+  "sindresorhus/slugify": {
+    has_docs: "GitHub has no homepage or docs directory in the saved responses, and the reader treats a null homepage as unknown rather than evidence of absence.",
+    median_fix_days: "OSV's version query does not provide enough fixed-release dates to calculate the median.",
+  },
+};
+
 const expected =
 {
   "sveltejs/svelte": [
@@ -79,8 +78,8 @@ const expected =
       "reasons": [
         "The last commit was less than a day ago, on 1 January 2027.",
         "The last release was 2 days ago, on 30 December 2026.",
-        "156 people made changes in the last 90 days.",
-        "One person made 21% of the changes in the last year.",
+        "17 people made changes in the last 90 days.",
+        "One person made 15% of the changes in the last year.",
         "Half of the issues were answered within 16 days.",
         "Half of the pull requests were answered within 14 days."
       ]
@@ -138,8 +137,8 @@ const expected =
       "reasons": [
         "The last commit was 3 days ago, on 29 December 2026.",
         "The last release was 84 days ago, on 9 October 2026.",
-        "21 people made changes in the last 90 days.",
-        "One person made 34% of the changes in the last year.",
+        "17 people made changes in the last 90 days.",
+        "One person made 15% of the changes in the last year.",
         "Half of the issues were answered within 14 days.",
         "Half of the pull requests were answered within a day."
       ]
@@ -208,6 +207,12 @@ const expected =
   ]
 };
 
+it("keeps the shortened fixture small and free of email addresses and login fields", () => {
+  expect(readFileSync("platform/src/examples/real.json").length).toBeLessThan(300_000);
+  expect(fixture).not.toMatch(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/i);
+  expect(fixture).not.toMatch(/"login"\s*:/i);
+});
+
 it("samples old threads for the busy projects without retaining person identities", () => {
   for (const owner of ["sveltejs", "expressjs"]) {
     const request = saved.records.find(record => (record.body as any)?.variables?.owner === owner)!;
@@ -240,6 +245,12 @@ it("replays the saved real source answers all the way to the four answers", asyn
     },
   };
   const answers = await askProjects(projects, options);
+  for (const group of answers) {
+    const project = `${group[0]!.project.owner}/${group[0]!.project.name}`;
+    const missing = [...new Set(group.flatMap(answer => answer.missing))].sort();
+    expect(Object.keys(missingReasons[project] ?? {}).sort()).toEqual(missing);
+    for (const fact of missing) expect(missingReasons[project]![fact]).toMatch(/^[A-Z].*\.$/);
+  }
   expect(unexpected).toEqual([]);
   expect(pending.map(request => (request.body as any)?.package?.name).sort()).toEqual([
     "@andyhite/react-scripts>0.6.0-private.3>express",
