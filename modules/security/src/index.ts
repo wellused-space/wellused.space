@@ -89,25 +89,18 @@ function describeReason(rule: SecurityRule, value: number | boolean): string {
   switch (rule.fact_id) {
     case "scorecard":
       return `The OpenSSF Scorecard is ${formatNumber(Number(value))} out of 10.`;
-    case "open_critical": {
-      const n = formatNumber(Number(value));
-      const verb = value === 1 ? "is" : "are";
-      return `There ${verb} ${n} open critical ${value === 1 ? "vulnerability" : "vulnerabilities"} in the latest version.`;
-    }
-    case "open_high": {
-      const n = formatNumber(Number(value));
-      const verb = value === 1 ? "is" : "are";
-      return `There ${verb} ${n} open high-severity ${value === 1 ? "vulnerability" : "vulnerabilities"} in the latest version.`;
-    }
+    case "open_critical":
+    case "open_high":
     case "open_other": {
-      const n = formatNumber(Number(value));
-      const verb = value === 1 ? "is" : "are";
-      return `There ${verb} ${n} other known ${value === 1 ? "vulnerability" : "vulnerabilities"} in the latest version.`;
+      const severity = rule.fact_id === "open_critical" ? "critical " : rule.fact_id === "open_high" ? "high-severity " : "other ";
+      const count = Number(value);
+      if (count === 0) return `No ${severity}vulnerabilities are known in the latest version.`;
+      return `${formatNumber(count)} ${severity}${count === 1 ? "vulnerability is" : "vulnerabilities are"} known in the latest version.`;
     }
     case "median_fix_days":
-      return `The median time from report to a fixed release is ${formatNumber(Number(value))} days.`;
+      return `Half of the vulnerabilities were fixed within ${formatNumber(Number(value))} ${value === 1 ? "day" : "days"}.`;
     case "has_security_policy":
-      return `The project has a security policy: ${value === true ? "true" : "false"}.`;
+      return value === true ? "It has a security policy." : "It has no security policy.";
     case "exploited":
       return `CISA lists ${formatNumber(Number(value))} exploited ${value === 1 ? "vulnerability" : "vulnerabilities"}.`;
   }
@@ -116,19 +109,19 @@ function describeReason(rule: SecurityRule, value: number | boolean): string {
 function describeMissingReason(rule: SecurityRule): string {
   switch (rule.fact_id) {
     case "scorecard":
-      return "The OpenSSF Scorecard value is not available yet.";
+      return "The OpenSSF Scorecard value could not be read.";
     case "open_critical":
-      return "The count of open critical vulnerabilities is not available yet.";
+      return "The count of open critical vulnerabilities could not be read.";
     case "open_high":
-      return "The count of open high-severity vulnerabilities is not available yet.";
+      return "The count of open high-severity vulnerabilities could not be read.";
     case "open_other":
-      return "The count of other known vulnerabilities is not available yet.";
+      return "The count of other known vulnerabilities could not be read.";
     case "median_fix_days":
-      return "The median time to a fixed release is not available yet.";
+      return "The median time to a fixed release could not be read.";
     case "has_security_policy":
-      return "Whether the project has a security policy is not available yet.";
+      return "Whether the project has a security policy could not be read.";
     case "exploited":
-      return "Whether any vulnerabilities are listed as exploited is not available yet.";
+      return "Whether any vulnerabilities are listed as exploited could not be read.";
   }
 }
 

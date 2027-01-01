@@ -124,7 +124,7 @@ describe("scoreAnswer", () => {
   it("writes a reason sentence with the value in it", () => {
     const answer = scoreAnswer(project, makeFacts(), asOf);
     expect(reasonFor(answer.reasons, "stars").text).toContain("50000");
-    expect(reasonFor(answer.reasons, "latest_version").text).toBe("The latest release is stable and has reached its first major version.");
+    expect(reasonFor(answer.reasons, "latest_version").text).toBe("The latest version is v2.3.1.");
     expect(reasonFor(answer.reasons, "has_readme").text).toBe("It has a README.");
     for (const reason of answer.reasons) {
       expect(reason.text.trim().length).toBeGreaterThan(0);
@@ -247,5 +247,41 @@ describe("missing facts", () => {
     const answer = scoreAnswer(project, makeFacts({ stars: value, releases_total: value }), asOf);
     expect(reasonFor(answer.reasons, "stars").text).toBe(stars);
     expect(reasonFor(answer.reasons, "releases_total").text).toBe(releases);
+  });
+});
+
+
+describe("age and version sentences", () => {
+  it.each([
+    ["2026-01-01T00:00:00Z", "The project was created today."],
+    ["2025-12-31T00:00:00Z", "The project is 1 day old."],
+    ["2025-12-02T00:00:00Z", "The project is 30 days old."],
+    ["2025-10-01T00:00:00Z", "The project is 3 months old."],
+    ["2024-01-02T00:00:00Z", "The project is 23 months old."],
+    ["2024-01-01T00:00:00Z", "The project is 2 years old."],
+    ["2016-01-01T00:00:00Z", "The project is 10 years old."],
+    [null, "The creation date could not be read."],
+  ])("describes age from %s", (created_at, text) => {
+    expect(reasonFor(scoreAnswer(project, makeFacts({ created_at }), asOf).reasons, "age").text).toBe(text);
+  });
+
+  it.each([
+    ["5.64.0", "The latest version is 5.64.0."],
+    ["0.9.0", "The latest version is 0.9.0. It is not at 1.0.0 yet."],
+    ["1.0.0-rc.1", "The latest version is 1.0.0-rc.1. It is a pre-release."],
+    ["unknown", "The latest version is unknown."],
+    [null, "The latest version could not be read."],
+  ])("describes version %s", (latest_version, text) => {
+    expect(reasonFor(scoreAnswer(project, makeFacts({ latest_version }), asOf).reasons, "latest_version").text).toBe(text);
+  });
+
+  it.each([
+    ["has_readme", "a README"], ["has_docs", "documentation"],
+    ["has_contributing", "a contributing guide"], ["has_governance", "a governance document"],
+    ["has_changelog", "a changelog"],
+  ] as const)("describes %s", (id, label) => {
+    for (const [value, text] of [[true, `It has ${label}.`], [false, `It does not have ${label} yet.`], [null, `Whether it has ${label} could not be read.`]] as const) {
+      expect(reasonFor(scoreAnswer(project, makeFacts({ [id]: value }), asOf).reasons, id).text).toBe(text);
+    }
   });
 });

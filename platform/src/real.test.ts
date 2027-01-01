@@ -38,10 +38,10 @@ const expected =
       "number": 95,
       "missing": [],
       "reasons": [
-        "The project is 3694 days old.",
+        "The project is 10 years old.",
         "It has 90679 stars.",
         "It has published 654 releases.",
-        "The latest release is stable and has reached its first major version.",
+        "The latest version is 5.64.0.",
         "It has a README.",
         "It has documentation.",
         "It has a contributing guide.",
@@ -57,11 +57,11 @@ const expected =
       ],
       "reasons": [
         "The OpenSSF Scorecard is 7.8 out of 10.",
-        "There are 0 open critical vulnerabilities in the latest version.",
-        "There are 0 open high-severity vulnerabilities in the latest version.",
-        "There are 0 other known vulnerabilities in the latest version.",
-        "The median time to a fixed release is not available yet.",
-        "The project has a security policy: true."
+        "No critical vulnerabilities are known in the latest version.",
+        "No high-severity vulnerabilities are known in the latest version.",
+        "No other vulnerabilities are known in the latest version.",
+        "The median time to a fixed release could not be read.",
+        "It has a security policy."
       ]
     },
     {
@@ -100,10 +100,10 @@ const expected =
       "number": 95,
       "missing": [],
       "reasons": [
-        "The project is 6398 days old.",
+        "The project is 17 years old.",
         "It has 70001 stars.",
         "It has published 167 releases.",
-        "The latest release is stable and has reached its first major version.",
+        "The latest version is v5.3.0.",
         "It has a README.",
         "It has documentation.",
         "It has a contributing guide.",
@@ -119,11 +119,11 @@ const expected =
       ],
       "reasons": [
         "The OpenSSF Scorecard is 8.8 out of 10.",
-        "There are 0 open critical vulnerabilities in the latest version.",
-        "There are 0 open high-severity vulnerabilities in the latest version.",
-        "There are 0 other known vulnerabilities in the latest version.",
-        "The median time to a fixed release is not available yet.",
-        "The project has a security policy: true."
+        "No critical vulnerabilities are known in the latest version.",
+        "No high-severity vulnerabilities are known in the latest version.",
+        "No other vulnerabilities are known in the latest version.",
+        "The median time to a fixed release could not be read.",
+        "It has a security policy."
       ]
     },
     {
@@ -164,10 +164,10 @@ const expected =
         "has_docs"
       ],
       "reasons": [
-        "The project is 3180 days old.",
+        "The project is 8 years old.",
         "It has 2713 stars.",
         "It has published 21 releases.",
-        "The latest release is stable and has reached its first major version.",
+        "The latest version is v4.0.1.",
         "It has a README.",
         "Whether it has documentation could not be read.",
         "It has a contributing guide.",
@@ -187,11 +187,11 @@ const expected =
       ],
       "reasons": [
         "The OpenSSF Scorecard is 4.5 out of 10.",
-        "The count of open critical vulnerabilities is not available yet.",
-        "The count of open high-severity vulnerabilities is not available yet.",
-        "The count of other known vulnerabilities is not available yet.",
-        "The median time to a fixed release is not available yet.",
-        "The project has a security policy: true."
+        "The count of open critical vulnerabilities could not be read.",
+        "The count of open high-severity vulnerabilities could not be read.",
+        "The count of other known vulnerabilities could not be read.",
+        "The median time to a fixed release could not be read.",
+        "It has a security policy."
       ]
     },
     {

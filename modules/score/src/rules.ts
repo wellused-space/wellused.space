@@ -110,6 +110,13 @@ export const SCORE_RULES: readonly ScoreRule[] = Object.freeze([
 const DAY_MS = 24 * 60 * 60 * 1000;
 const YEAR_MS = 365 * DAY_MS;
 
+/** Display settings; these do not affect the score. */
+const AGE_DISPLAY = {
+  monthsPerYear: 12,
+  monthsBelowYears: 2,
+  daysBelowMonths: 2,
+} as const;
+
 function clamp01(value: number): number {
   if (!Number.isFinite(value)) return 0;
   return Math.min(Math.max(value, 0), 1);
@@ -153,9 +160,28 @@ function ageRule(
   const years = Math.max(0, (asOf - created) / YEAR_MS);
   const points = rule.max_points * clamp01(years / limit);
   const days = Math.round(Math.max(0, (asOf - created) / DAY_MS));
+  const createdDate = new Date(created);
+  const asOfDate = new Date(asOf);
+  let months = (asOfDate.getUTCFullYear() - createdDate.getUTCFullYear()) * AGE_DISPLAY.monthsPerYear
+    + asOfDate.getUTCMonth() - createdDate.getUTCMonth();
+  const anniversary = new Date(created);
+  anniversary.setUTCFullYear(asOfDate.getUTCFullYear(), asOfDate.getUTCMonth(), createdDate.getUTCDate());
+  if (anniversary.getTime() > asOf) months -= 1;
+  months = Math.max(0, months);
+  const displayYears = Math.floor(months / AGE_DISPLAY.monthsPerYear);
+  const count = displayYears >= AGE_DISPLAY.monthsBelowYears
+    ? displayYears
+    : months >= AGE_DISPLAY.daysBelowMonths
+      ? months
+      : days;
+  const unit = displayYears >= AGE_DISPLAY.monthsBelowYears
+    ? plural(count, "year", "years")
+    : months >= AGE_DISPLAY.daysBelowMonths
+      ? plural(count, "month", "months")
+      : plural(count, "day", "days");
   return {
     points,
-    text: days === 0 ? "The project was created today." : `The project is ${days} ${plural(days, "day", "days")} old.`,
+    text: days === 0 ? "The project was created today." : `The project is ${count} ${unit} old.`,
   };
 }
 
@@ -249,15 +275,18 @@ function versionRule(
     };
   }
 
-  if (isStableOneOrLater(value)) {
-    return {
-      points: rule.max_points,
-      text: "The latest release is stable and has reached its first major version.",
-    };
-  }
+  const stable = isStableOneOrLater(value);
+  const match = SEMVER.exec(value.trim());
+  const suffix = match === null
+    ? ""
+    : Number(match[1]) < 1
+      ? " It is not at 1.0.0 yet."
+      : match[4] !== undefined
+        ? " It is a pre-release."
+        : "";
   return {
-    points: 0,
-    text: "The latest release has not reached a stable first major version.",
+    points: stable ? rule.max_points : 0,
+    text: `The latest version is ${value.trim()}.${suffix}`,
   };
 }
 

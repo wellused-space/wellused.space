@@ -135,24 +135,39 @@ describe("securityAnswer", () => {
     expect(checkAnswer(answer)).toEqual({ ok: true, valid: true });
   });
 
-  it("puts each value in its reason", () => {
-    const answer = answerWith({
-      scorecard: 7.5,
-      open_critical: 1,
-      open_high: 1,
-      open_other: 2,
-      median_fix_days: 14,
-      has_security_policy: false,
-    });
-    const texts = Object.fromEntries(
-      answer.reasons.map((reason) => [reason.id, reason.text]),
-    );
-    expect(texts.scorecard).toContain("7.5");
-    expect(texts.open_critical).toContain("1");
-    expect(texts.open_high).toContain("1");
-    expect(texts.open_other).toContain("2");
-    expect(texts.median_fix_days).toContain("14");
-    expect(texts.has_security_policy).toContain("false");
+  it.each([
+    ["scorecard", 0, "The OpenSSF Scorecard is 0 out of 10."],
+    ["scorecard", 1, "The OpenSSF Scorecard is 1 out of 10."],
+    ["scorecard", 7.5, "The OpenSSF Scorecard is 7.5 out of 10."],
+    ["scorecard", null, "The OpenSSF Scorecard value could not be read."],
+    ["open_critical", 0, "No critical vulnerabilities are known in the latest version."],
+    ["open_critical", 1, "1 critical vulnerability is known in the latest version."],
+    ["open_critical", 2, "2 critical vulnerabilities are known in the latest version."],
+    ["open_critical", null, "The count of open critical vulnerabilities could not be read."],
+    ["open_high", 0, "No high-severity vulnerabilities are known in the latest version."],
+    ["open_high", 1, "1 high-severity vulnerability is known in the latest version."],
+    ["open_high", 2, "2 high-severity vulnerabilities are known in the latest version."],
+    ["open_high", null, "The count of open high-severity vulnerabilities could not be read."],
+    ["open_other", 0, "No other vulnerabilities are known in the latest version."],
+    ["open_other", 1, "1 other vulnerability is known in the latest version."],
+    ["open_other", 2, "2 other vulnerabilities are known in the latest version."],
+    ["open_other", null, "The count of other known vulnerabilities could not be read."],
+    ["median_fix_days", 0, "Half of the vulnerabilities were fixed within 0 days."],
+    ["median_fix_days", 1, "Half of the vulnerabilities were fixed within 1 day."],
+    ["median_fix_days", 12, "Half of the vulnerabilities were fixed within 12 days."],
+    ["median_fix_days", null, "The median time to a fixed release could not be read."],
+    ["has_security_policy", true, "It has a security policy."],
+    ["has_security_policy", false, "It has no security policy."],
+    ["has_security_policy", null, "Whether the project has a security policy could not be read."],
+  ] as const)("describes %s as %s", (id, value, text) => {
+    expect(answerWith({ [id]: value }).reasons.find((reason) => reason.id === id)?.text).toBe(text);
+  });
+
+  it.each([
+    [1, "CISA lists 1 exploited vulnerability, so the number is capped at 20."],
+    [2, "CISA lists 2 exploited vulnerabilities, so the number is capped at 20."],
+  ])("describes the exploited ceiling for %s", (value, text) => {
+    expect(answerWith({ exploited: value }).reasons[0]?.text).toBe(text);
   });
 
   it("caps the number at 20 when vulnerabilities are exploited and says so first", () => {
