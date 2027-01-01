@@ -23,7 +23,7 @@ async function savedRead(): Promise<SecurityRead> {
     return response({});
   } });
   const deps = example("depsDev");
-  const depsDev = await readDepsDev(project, { clock, fetch: async address => response(address.includes(":packageversions") ? deps.project : deps.dependents) });
+  const depsDev = await readDepsDev(project, { clock, fetch: async () => response(deps.project) });
   const scorecard = await readScorecard(project, { clock, fetch: async () => response(example("scorecard")) });
   const packages = (depsDev.packages ?? []).flatMap(p => p.system && p.name && p.version ? [{ system: p.system, name: p.name, version: p.version }] : []);
   const vulnerabilities = await readVulnerabilities(packages, { clock, fetch: async () => response(example("vulnerabilities")), cisa: { ok: true, value: [], read_at: at } });
@@ -41,6 +41,20 @@ describe("securityFacts", () => {
     expect(get(read, "median_fix_days").value).toBeNull();
     expect(facts.every(f => f.url && f.read_at === at)).toBe(true);
     expect(securityAnswer(project, facts, at).number).not.toBeNull();
+  });
+  it("preserves security facts for a saved project with fewer packages than the limit", async () => {
+    const read = await savedRead();
+    const versions = example("depsDev").project.versions.filter((v: { versionKey: { name: string } }) => v.versionKey.name === "express");
+    const depsDev = await readDepsDev(project, { clock, fetch: async () => response({ versions }) });
+    expect(depsDev.complete).toBe(true);
+    expect(depsDev.packages).toHaveLength(1);
+    const packages = depsDev.packages!.map(p => ({ system: p.system!, name: p.name!, version: p.version! }));
+    const vulnerabilities = await readVulnerabilities(packages, { clock, fetch: async () => response(example("vulnerabilities")), cisa: { ok: true, value: [], read_at: at } });
+    read.depsDev = { value: depsDev, read_at: at };
+    read.vulnerabilities = { value: vulnerabilities, packages, read_at: at };
+    expect(get(read, "open_high").value).toBe(2);
+    expect(get(read, "open_other").value).toBe(2);
+    expect(get(read, "open_critical").value).toBe(0);
   });
   it("does not turn a failed source or unqueried packages into zero", async () => {
     const read = await savedRead();

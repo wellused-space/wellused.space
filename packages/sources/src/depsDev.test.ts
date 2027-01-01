@@ -3,62 +3,51 @@ import { readDepsDev, type DepsDevOptions } from "./depsDev";
 // @ts-expect-error Node built-in is available in Vitest but not Workers types.
 import { readFileSync } from "node:fs";
 
-// Saved with curl from the deps.dev v3alpha project and dependents endpoints
-// for github.com/expressjs/express. Generated data © Google LLC, CC BY 4.0.
+// Saved from the deps.dev v3alpha project endpoint for github.com/expressjs/express.
+// Generated data © Google LLC, CC BY 4.0.
 const example = JSON.parse(readFileSync("packages/sources/src/examples/depsDev.json", "utf8"));
 const project = { owner: "expressjs", name: "express" };
 const key = (name: string, version: unknown) => ({ relationType: "SOURCE_REPO", versionKey: { system: "NPM", name, version } });
-function fake(projectAnswer: unknown, counts: Record<string, unknown> = {}, extra: Partial<DepsDevOptions> = {}) {
+function fake(projectAnswer: unknown, extra: Partial<DepsDevOptions> = {}) {
   const calls: string[] = [];
   const options: DepsDevOptions = {
-    maxTries: 1,
-    fetch: async address => {
-      calls.push(address);
-      if (address.includes(":packageversions")) return { status: 200, json: async () => projectAnswer };
-      const name = decodeURIComponent(address.split("/packages/")[1]?.split("/")[0] ?? "");
-      const body = counts[name];
-      if (body instanceof Error) throw body;
-      return { status: 200, json: async () => body ?? {} };
-    },
+    fetch: async address => { calls.push(address); return { status: 200, json: async () => projectAnswer }; },
     ...extra,
   };
   return { options, calls };
 }
 describe("readDepsDev", () => {
-  it("reads the saved project and count, and respects the request budget", async () => {
-    const { options, calls } = fake(example.project, { express: example.dependents }, { maxRequests: 2 });
+  it("reads the saved project with one request and puts the repository package first", async () => {
+    const { options, calls } = fake(example.project);
     const result = await readDepsDev(project, options);
-    expect(calls[0]).toContain('github.com%2Fexpressjs%2Fexpress:packageversions');
-    expect(calls[1]).toContain('/packages/express/versions/5.3.0:dependents');
-    expect(calls).toHaveLength(2);
-    expect(result.packages?.[0]).toMatchObject({ name: "express", version: "5.3.0", dependents: example.dependents.dependentCount });
+    expect(calls).toEqual(["https://api.deps.dev/v3alpha/projects/github.com%2Fexpressjs%2Fexpress:packageversions"]);
+    expect(result.packages?.[0]).toEqual({ system: "NPM", name: "express", version: "5.3.0", reason: null });
     expect(result.complete).toBe(false);
   });
-  it("sorts by counts, chooses stable versions, and applies the configured limit", async () => {
-    const versions = [key("a", "1.9.0"), key("a", "1.10.0"), key("a", "2.0.0-rc.1"), key("b", "1.0.0"), key("c", "1.0.0")];
-    const { options } = fake({ versions }, { a: { dependentCount: 2 }, b: { dependentCount: 8 }, c: { dependentCount: 4 } }, { settings: { packagesLimit: 2 } });
+  it("orders by repository name then name, chooses stable versions, and marks omitted packages incomplete", async () => {
+    const versions = [key("z", "1.0.0"), key("a", "1.9.0"), key("express", "1.0.0"), key("a", "1.10.0"), key("a", "2.0.0-rc.1")];
+    const { options } = fake({ versions }, { settings: { packagesLimit: 2 } });
     const result = await readDepsDev(project, options);
-    expect(result.packages?.map(p => [p.name, p.version, p.dependents])).toEqual([["b", "1.0.0", 8], ["c", "1.0.0", 4]]);
-    expect(result.max_dependents).toBe(8);
-    expect(result.complete).toBe(true);
-  });
-  it("keeps other packages when one request fails and another count is the wrong kind", async () => {
-    const { options } = fake({ versions: [key("a", "1.0.0"), key("b", "1.0.0"), key("c", "1.0.0")] }, { a: new Error("offline"), b: { dependentCount: "4" }, c: { dependentCount: 3 } });
-    const result = await readDepsDev(project, options);
-    expect(result.packages?.map(p => [p.name, p.dependents, p.reason])).toEqual([["c", 3, null], ["a", null, "lost connection"], ["b", null, "missing dependent count"]]);
-    expect(result.max_dependents).toBe(3);
+    expect(result.packages?.map(p => [p.name, p.version])).toEqual([["express", "1.0.0"], ["a", "1.10.0"]]);
     expect(result.complete).toBe(false);
+    const all = await readDepsDev(project, { ...options, packagesLimit: 3 });
+    expect(all.packages?.map(p => p.name)).toEqual(["express", "a", "z"]);
+    expect(all.complete).toBe(true);
   });
-  it("reports a missing list and a failed project request", async () => {
-    const { options } = fake({ versions: "wrong" });
-    expect((await readDepsDev(project, options)).packages).toBeNull();
-    const failed = fake({}, {}, { fetch: async () => { throw new Error("offline"); } });
-    expect(await readDepsDev(project, failed.options)).toMatchObject({ packages: null, reason: "lost connection" });
+  it("marks packages without stable versions incomplete, even when omitted", async () => {
+    const { options } = fake({ versions: [key("express", "1.0.0"), key("z", "2.0.0-rc.1")] });
+    expect(await readDepsDev(project, options)).toMatchObject({ complete: false, packages: [{ name: "express" }, { name: "z", version: null, reason: "no known stable version" }] });
+    expect((await readDepsDev(project, { ...options, packagesLimit: 1 })).complete).toBe(false);
   });
-  it("counts retries against the request budget", async () => {
+  it("marks an answer at the versions limit incomplete", async () => {
+    const { options } = fake({ versions: [key("express", "1.0.0")] }, { projectVersionsLimit: 1 });
+    expect((await readDepsDev(project, options)).complete).toBe(false);
+  });
+  it("reports a missing list and a failed project request without retries", async () => {
+    expect((await readDepsDev(project, fake({ versions: "wrong" }).options)).packages).toBeNull();
     let calls = 0;
-    const { options } = fake({}, {}, { maxRequests: 2, maxTries: 5, fetch: async () => { calls++; throw new Error("offline"); } });
-    await readDepsDev(project, options);
-    expect(calls).toBe(2);
+    const { options } = fake({}, { maxTries: 5, fetch: async () => { calls++; throw new Error("offline"); } });
+    expect(await readDepsDev(project, options)).toMatchObject({ packages: null, reason: "lost connection", complete: false });
+    expect(calls).toBe(1);
   });
 });

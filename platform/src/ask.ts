@@ -61,9 +61,8 @@ export function calculateAnswers(read: ProjectReads, asOf: string, options: Part
   const depsRead = { value: depsDev, read_at };
   const githubBase = options.github?.apiBaseUrl ?? options.github?.settings?.apiBaseUrl ?? DEFAULT_GITHUB_SETTINGS.apiBaseUrl;
   const depsBase = options.depsDev?.apiBaseUrl ?? options.depsDev?.settings?.apiBaseUrl ?? DEFAULT_DEPS_DEV_SETTINGS.apiBaseUrl;
-  const packageLimit = options.depsDev?.packagesLimit ?? options.depsDev?.settings?.packagesLimit;
   return [
-    scoreAnswer(project, scoreFacts({ github: { ok: true, ...githubRead, url: repoUrl }, depsDev: { ok: true, ...depsRead, url: depsBase } }, asOf, { packagesLimit: packageLimit }), asOf),
+    scoreAnswer(project, scoreFacts({ github: { ok: true, ...githubRead, url: repoUrl }, depsDev: { ok: true, ...depsRead, url: depsBase } }, asOf), asOf),
     securityAnswer(project, securityFacts({ project, github: githubRead, depsDev: depsRead, scorecard, vulnerabilities: { value: vulnerabilities, read_at, packages } }, asOf, { githubApiBaseUrl: githubBase, scorecardBaseUrl: options.scorecard?.baseUrl ?? DEFAULT_SCORECARD_BASE_URL, osvUrl: options.osvUrl ?? DEFAULT_OSV_URL, cisaUrl: options.cisaUrl ?? DEFAULT_CISA_URL, minKnownFixes: options.minKnownFixes ?? DEFAULT_SECURITY_FACTS_OPTIONS.minKnownFixes }), asOf),
     licenseAnswer(project, licenseFacts({ project, github: githubRead }, asOf, { githubApiBaseUrl: githubBase, licenseYears: options.github?.licenseYears ?? options.github?.settings?.licenseYears ?? DEFAULT_GITHUB_SETTINGS.licenseYears, licenseChangesLimit: options.github?.licenseChangesLimit ?? options.github?.settings?.licenseChangesLimit ?? DEFAULT_GITHUB_SETTINGS.licenseChangesLimit }), asOf),
     upkeepAnswer(project, upkeepFacts({ project, github: githubRead }, asOf, { githubApiBaseUrl: githubBase, githubGraphqlUrl: options.github?.graphqlUrl ?? options.github?.settings?.graphqlUrl ?? DEFAULT_GITHUB_SETTINGS.graphqlUrl, minAnswerSamples: options.minAnswerSamples ?? DEFAULT_UPKEEP_FACTS_OPTIONS.minAnswerSamples }), asOf),

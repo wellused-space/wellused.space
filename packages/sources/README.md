@@ -35,3 +35,14 @@ const result = await readJson("https://api.github.com/repos/owner/name", {
 
 The `nullable` helpers turn an unknown value into a number, text, yes or no,
 or date, and give `null` when the value is something else.
+
+## deps.dev project packages
+
+`readDepsDev` makes one project package-versions request (without retries or
+dependent-count requests). It returns the newest recognized stable version for
+each package, with the exact repository name first and remaining packages
+sorted by name. At most `packagesLimit` packages are returned (default 5).
+`complete` is true only if the response contains fewer than
+`projectVersionsLimit` versions (default 1500), every discovered package has a
+stable version, and all discovered packages fit in the returned list. A package
+without a recognized stable version has a null version and a reason.

@@ -30,8 +30,8 @@ async function exampleGitHub() {
   } });
 }
 async function exampleDeps() {
-  return readDepsDev({ owner: "expressjs", name: "express" }, { maxRequests: 2, maxTries: 1,
-    fetch: async address => ({ status: 200, json: async () => address.includes(":packageversions") ? depsExample.project : depsExample.dependents }) });
+  return readDepsDev({ owner: "expressjs", name: "express" }, { maxTries: 1,
+    fetch: async () => ({ status: 200, json: async () => depsExample.project }) });
 }
 const value = (facts: ReturnType<typeof scoreFacts>, id: string) => facts.find(f => f.id === id);
 
@@ -73,6 +73,8 @@ describe("scoreFacts", () => {
     github.releases = []; github.releases_total = 0;
     const read: ScoreRead = { github: { ok: true, value: github, url: githubUrl, read_at: at }, depsDev: { ok: true, value: { complete: true, packages: [{ version: "1.9.0" }, { version: "1.10.0" }] }, url: depsUrl, read_at: at } };
     expect(value(scoreFacts(read, at), "latest_version")).toMatchObject({ value: "1.10.0", source: "deps.dev", url: depsUrl });
+    if (read.depsDev.ok) read.depsDev.value.packages = Array.from({ length: 5 }, (_, i) => ({ version: `${i + 1}.0.0` }));
+    expect(value(scoreFacts(read, at), "latest_version")?.value).toBe("5.0.0");
     if (read.depsDev.ok) read.depsDev.value.complete = false;
     expect(value(scoreFacts(read, at), "latest_version")?.value).toBeNull();
     github.releases_total = null;

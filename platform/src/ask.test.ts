@@ -15,7 +15,7 @@ function setup(fail = "") {
     const path = address.split("?")[0]!;
     if (address.includes("cisa.gov")) body = { vulnerabilities: [] };
     else if (address.includes("scorecard.dev")) body = scorecard;
-    else if (address.includes("deps.dev")) body = address.includes(":packageversions") ? deps.project : deps.dependents;
+    else if (address.includes("deps.dev")) body = deps.project;
     else if (address.includes("osv.dev")) body = vulnerabilities;
     else if (path.endsWith("/graphql")) body = github.graphql;
     else if (path.endsWith("/releases")) body = github.releases;
@@ -50,6 +50,7 @@ describe("ask", () => {
     expect(result.stdout).not.toContain(options.token);
     expect(calls.filter(c => c.address === "https://api.github.com/repos/hashicorp/terraform")).toHaveLength(1);
     expect(calls.filter(c => c.address.includes("cisa.gov"))).toHaveLength(1);
+    expect(calls.filter(c => c.address.includes("deps.dev")).map(c => c.address)).toEqual(["https://api.deps.dev/v3alpha/projects/github.com%2Fhashicorp%2Fterraform:packageversions"]);
     expect(calls.filter(c => !c.address.includes("api.github.com")).every(c => !c.headers.authorization)).toBe(true);
   });
   it("preserves missing facts when a source fails", async () => {

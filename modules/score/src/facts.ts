@@ -28,7 +28,7 @@ export interface ScoreRead {
   depsDev: ScoreSource<ScoreDepsDevData>;
 }
 
-/** Match the packagesLimit used by the deps.dev reader for this read. */
+/** Retained for consumers of the score package; completeness now comes from the source. */
 export interface ScoreFactsOptions { packagesLimit?: number }
 export const DEFAULT_SCORE_FACTS_OPTIONS: Readonly<Required<ScoreFactsOptions>> = Object.freeze({ packagesLimit: 5 });
 
@@ -80,16 +80,15 @@ function newestRelease(data: ScoreGitHubData, address: string | null): string | 
   return typeof tag === "string" && tag.trim() !== "" ? (releaseTag(tag)?.version ?? tag) : null;
 }
 
-function newestPackage(data: ScoreDepsDevData, packagesLimit: number): string | null {
-  if (!data.complete || data.packages === null || data.packages.length === 0 || data.packages.length >= packagesLimit) return null;
+function newestPackage(data: ScoreDepsDevData): string | null {
+  if (!data.complete || data.packages === null || data.packages.length === 0) return null;
   const versions = data.packages.map(pkg => pkg.version);
   if (versions.some(v => v === null || versionParts(v) === null)) return null;
   return (versions as string[]).slice().sort((a, b) => compareVersions(b, a))[0] ?? null;
 }
 
 /** Turns shared source reads into score facts. `as_of` is not a read time. */
-export function scoreFacts(read: ScoreRead, _as_of: string, options: ScoreFactsOptions = {}): Fact[] {
-  const packagesLimit = options.packagesLimit ?? DEFAULT_SCORE_FACTS_OPTIONS.packagesLimit;
+export function scoreFacts(read: ScoreRead, _as_of: string): Fact[] {
   const github = read.github.ok ? read.github.value : null;
   const deps = read.depsDev.ok ? read.depsDev.value : null;
   const fact = (id: string, value: FactValue | undefined, source: "github" | "depsDev"): Fact => ({
@@ -98,7 +97,7 @@ export function scoreFacts(read: ScoreRead, _as_of: string, options: ScoreFactsO
   });
   // A failed or truncated releases read is not evidence that there are no releases.
   const usePackage = github?.releases_total === 0 && github.releases !== null && github.releases.length === 0;
-  const version = usePackage ? (deps ? newestPackage(deps, packagesLimit) : null) : (github ? newestRelease(github, read.github.url) : null);
+  const version = usePackage ? (deps ? newestPackage(deps) : null) : (github ? newestRelease(github, read.github.url) : null);
   return [
     fact("created_at", github?.created_at, "github"),
     fact("stars", github?.stars, "github"),
