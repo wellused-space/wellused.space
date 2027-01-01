@@ -1,8 +1,20 @@
 import { describe, expect, it } from "vitest";
 
 import { changesBetween, type Fact } from "./changes";
+import { buildAnswer } from "./answer";
 
 describe("changesBetween", () => {
+  it("ignores a change in known share alone", () => {
+    const project = { host: "github.com" as const, owner: "owner", name: "repo" };
+    const date = "2027-01-01T00:00:00Z";
+    const facts = [{ id: "a", value: 1, source: "test", url: null, read_at: date }];
+    const reason = { id: "a", text: "known", points: 1, max_points: 1, fact_ids: ["a"] };
+    const before = buildAnswer("score", project, facts, [reason], "1", date);
+    const after = buildAnswer("score", project, facts, [reason, { ...reason, id: "b", fact_ids: ["absent"] }], "1", date);
+    expect(before.number).toBe(after.number);
+    expect(before.known_share).not.toBe(after.known_share);
+    expect(changesBetween(before.facts, after.facts)).toEqual([]);
+  });
   it("reports a fact that was absent and now has a value as new", () => {
     const before: Fact[] = [];
     const after: Fact[] = [

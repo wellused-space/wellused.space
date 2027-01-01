@@ -12,6 +12,7 @@ import { readCisa, readVulnerabilities, DEFAULT_CISA_URL, DEFAULT_OSV_URL, type 
 import type { FetchLike, ReadSettings } from "@wellused/sources";
 
 export const DEFAULT_MAX_PROJECTS = 5;
+const PERCENT_SCALE = 100;
 export interface AskOptions {
   fetch: FetchLike;
   clock: () => number | Date;
@@ -90,7 +91,8 @@ export function formatAnswers(groups: Answer[][], tokenPresent: boolean): string
     const project = answers[0]?.project;
     if (project) lines.push(`${project.owner}/${project.name}`);
     for (const answer of answers) {
-      lines.push(`\n${answer.module}: ${answer.number ?? "not enough known"}`, "Reasons:");
+      const known = answer.known_share < 1 ? `, from ${Math.round(answer.known_share * PERCENT_SCALE)}% of what we look at` : "";
+      lines.push(`\n${answer.module}: ${answer.number ?? "not enough known"}${known}`, "Reasons:");
       for (const reason of [...answer.reasons].sort((a, b) => (b.max_points - b.points) - (a.max_points - a.points))) lines.push(`  - ${reason.text} (${reason.points}/${reason.max_points})`);
       lines.push(`Missing: ${answer.missing.join(", ") || "none"}`, "Sources:");
       for (const source of new Set(answer.facts.map(f => `${f.source}${f.url ? ` — ${f.url}` : ""}`))) lines.push(`  - ${source}`);
