@@ -124,7 +124,7 @@ describe("scoreAnswer", () => {
   it("writes a reason sentence with the value in it", () => {
     const answer = scoreAnswer(project, makeFacts(), asOf);
     expect(reasonFor(answer.reasons, "stars").text).toContain("50000");
-    expect(reasonFor(answer.reasons, "latest_version").text).toContain("v2.3.1");
+    expect(reasonFor(answer.reasons, "latest_version").text).toBe("The latest release is stable and has reached its first major version.");
     expect(reasonFor(answer.reasons, "has_readme").text).toBe("It has a README.");
     for (const reason of answer.reasons) {
       expect(reason.text.trim().length).toBeGreaterThan(0);
@@ -147,7 +147,7 @@ describe("scoreAnswer", () => {
       "It does not have a README yet.",
     );
     expect(reasonFor(answer.reasons, "has_docs").text).toBe(
-      "It is not known yet whether it has documentation.",
+      "Whether it has documentation could not be read.",
     );
     expect(reasonFor(answer.reasons, "has_changelog").text).toBe(
       "It has a changelog.",
@@ -234,5 +234,18 @@ describe("missing facts", () => {
     expect(reasonFor(answer.reasons, "stars").points).toBe(0);
     expect(answer.number).toBe(100);
     expect(checkAnswer(answer)).toEqual({ ok: true, valid: true });
+  });
+});
+
+ describe("plain count sentences", () => {
+  it.each([
+    [0, "It has no stars.", "It has published no releases."],
+    [1, "It has 1 star.", "It has published 1 release."],
+    [2, "It has 2 stars.", "It has published 2 releases."],
+    [null, "The number of stars could not be read.", "The number of releases could not be read."],
+  ] as const)("describes %s", (value, stars, releases) => {
+    const answer = scoreAnswer(project, makeFacts({ stars: value, releases_total: value }), asOf);
+    expect(reasonFor(answer.reasons, "stars").text).toBe(stars);
+    expect(reasonFor(answer.reasons, "releases_total").text).toBe(releases);
   });
 });

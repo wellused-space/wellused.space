@@ -171,7 +171,7 @@ describe("licenseAnswer", () => {
       "It does not have a license file yet.",
     );
     expect(reasonFor(answer.reasons, "osi_approved").text).toBe(
-      "It is not known yet whether it has OSI approval.",
+      "Whether it has OSI approval could not be read.",
     );
     expect(reasonFor(answer.reasons, "spdx_id").text).toBe(
       "The latest release does not name a known license.",
@@ -281,5 +281,17 @@ describe("missing facts", () => {
     expect(reasonFor(answer.reasons, "spdx_id").points).toBe(0);
     expect(answer.number).toBe(100);
     expect(checkAnswer(answer)).toEqual({ ok: true, valid: true });
+  });
+});
+
+ describe("license change sentences", () => {
+  it.each([
+    [0, "The license has not changed in the last five years."],
+    [1, "The license changed once in the last five years."],
+    [2, "The license changed 2 times in the last five years."],
+    [null, "The number of license changes in the last five years could not be read."],
+  ] as const)("describes %s", (value, text) => {
+    const answer = licenseAnswer(project, makeFacts({ license_changes_5y: value }), asOf);
+    expect(reasonFor(answer.reasons, "license_changes_5y").text).toBe(text);
   });
 });

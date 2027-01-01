@@ -123,7 +123,7 @@ function booleanRule(
   }
   return {
     points: 0,
-    text: `It is not known yet whether it has ${label}.`,
+    text: `Whether it has ${label} could not be read.`,
   };
 }
 
@@ -134,7 +134,7 @@ function knownSpdxRule(
   if (value === null) {
     return {
       points: 0,
-      text: "The license of the latest release is not known yet.",
+      text: "The license of the latest release could not be read.",
     };
   }
   if (typeof value !== "string") {
@@ -163,7 +163,7 @@ function choiceRule(
   if (value === null) {
     return {
       points: 0,
-      text: "The copyleft terms of the license are not known yet.",
+      text: "The copyleft terms of the license could not be read.",
     };
   }
   if (typeof value !== "string") {
@@ -205,7 +205,7 @@ function stepsRule(
   if (value === null) {
     return {
       points: 0,
-      text: "The number of license changes in the last five years is not known yet.",
+      text: "The number of license changes in the last five years could not be read.",
     };
   }
   if (typeof value !== "number" || !Number.isFinite(value)) {
@@ -274,7 +274,7 @@ function restrictiveRule(
     }
     return {
       points: 0,
-      text: "It is not known yet whether the last license change was restrictive.",
+      text: "Whether the last license change was restrictive could not be read.",
     };
   }
   return {

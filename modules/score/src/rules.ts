@@ -136,7 +136,7 @@ function ageRule(
   if (typeof value !== "string") {
     return {
       points: 0,
-      text: "The creation date is not known yet.",
+      text: "The creation date could not be read.",
     };
   }
 
@@ -152,11 +152,10 @@ function ageRule(
   const limit = rule.limit ?? 5;
   const years = Math.max(0, (asOf - created) / YEAR_MS);
   const points = rule.max_points * clamp01(years / limit);
-  const shown = formatNumber(years);
-  const shownNumber = Number(shown);
+  const days = Math.round(Math.max(0, (asOf - created) / DAY_MS));
   return {
     points,
-    text: `The project is ${shown} ${plural(shownNumber, "year", "years")} old.`,
+    text: days === 0 ? "The project was created today." : `The project is ${days} ${plural(days, "day", "days")} old.`,
   };
 }
 
@@ -167,7 +166,7 @@ function log10Rule(
   if (value === null) {
     return {
       points: 0,
-      text: "The number of stars is not known yet.",
+      text: "The number of stars could not be read.",
     };
   }
 
@@ -190,7 +189,7 @@ function log10Rule(
 
   return {
     points,
-    text: `It has ${shown} ${plural(value, "star", "stars")}.`,
+    text: value === 0 ? "It has no stars." : `It has ${shown} ${plural(value, "star", "stars")}.`,
   };
 }
 
@@ -201,7 +200,7 @@ function linearRule(
   if (value === null) {
     return {
       points: 0,
-      text: "The number of releases is not known yet.",
+      text: "The number of releases could not be read.",
     };
   }
   if (typeof value !== "number" || !Number.isFinite(value)) {
@@ -217,7 +216,7 @@ function linearRule(
   const shown = formatNumber(value);
   return {
     points,
-    text: `It has published ${shown} ${plural(value, "release", "releases")}.`,
+    text: value === 0 ? "It has published no releases." : `It has published ${shown} ${plural(value, "release", "releases")}.`,
   };
 }
 
@@ -240,7 +239,7 @@ function versionRule(
   if (value === null) {
     return {
       points: 0,
-      text: "The latest version is not known yet.",
+      text: "The latest version could not be read.",
     };
   }
   if (typeof value !== "string") {
@@ -253,12 +252,12 @@ function versionRule(
   if (isStableOneOrLater(value)) {
     return {
       points: rule.max_points,
-      text: `The latest release is ${value}, a stable 1.0.0 or later.`,
+      text: "The latest release is stable and has reached its first major version.",
     };
   }
   return {
     points: 0,
-    text: `The latest release is ${value}; it has not reached a stable 1.0.0 yet.`,
+    text: "The latest release has not reached a stable first major version.",
   };
 }
 
@@ -281,7 +280,7 @@ function booleanRule(
   }
   return {
     points: 0,
-    text: `It is not known yet whether it has ${label}.`,
+    text: `Whether it has ${label} could not be read.`,
   };
 }
 
