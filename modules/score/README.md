@@ -33,3 +33,41 @@ const answer = scoreAnswer(project, facts, as_of);
 ```
 
 The function is pure: the same facts and the same `as_of` date always give the same answer, and `as_of` is the only date it knows.
+
+## Facts from shared reads
+
+`scoreFacts(read, as_of, options?)` is a pure adapter; it does not fetch or
+read a clock. Supply the GitHub and deps.dev results for the **same project**
+with the actual `read_at` and a checkable `url` for each read. The GitHub and
+deps.dev readers currently return plain data without timestamps or URLs, so the
+caller must retain this provenance when it runs them. Wrap each result as
+`{ ok: true, value, url, read_at }`, or a failed read as
+`{ ok: false, reason, url, read_at }`. `as_of` is not substituted for a read
+time. A failed read produces null facts from that source; the contract's `Fact`
+shape does not carry the failure reason, so retain the source result if the
+reason is needed.
+
+```ts
+import { scoreFacts, scoreAnswer } from "@wellused/score";
+
+const facts = scoreFacts({ github: githubRead, depsDev: depsDevRead }, as_of);
+const answer = scoreAnswer(project, facts, as_of);
+```
+
+GitHub supplies the repository facts, including docs presence (a docs folder
+or homepage). deps.dev supplies the maximum observed dependent count; it may
+be a lower bound when its read is incomplete. The newest dated non-prerelease
+GitHub release supplies the version. When GitHub confirms there are no
+releases, the adapter can use the greatest known stable numeric package
+version instead. It does not guess if dates, prerelease flags, package versions,
+or the full package list are unknown. Since deps.dev retains at most
+`packagesLimit` packages, a list at that limit may be truncated and cannot
+establish the newest package version. Pass `options.packagesLimit` to match
+the reader's configured limit (default 5). Versions from different ecosystems
+are compared numerically, not by publication date, which deps.dev's result does
+not contain.
+
+The `url` should identify the data behind each read; for derived data involving
+multiple endpoints it can be the source's project-level address. Generated
+deps.dev data © Google LLC, CC BY 4.0; see <https://docs.deps.dev/api/> and
+<https://creativecommons.org/licenses/by/4.0/>.
