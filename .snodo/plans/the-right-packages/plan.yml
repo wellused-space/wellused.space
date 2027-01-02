@@ -1,0 +1,14 @@
+intent: Security looks at the packages of the project itself, and says so when it
+  didn't look at all of them.
+name: the-right-packages
+waves:
+- depends_on: []
+  id: 1
+  tasks:
+  - 1.1_copies_inside_other_packages
+  - 1.2_every_page_of_osv
+- depends_on:
+  - 1
+  id: 2
+  tasks:
+  - 2.1_how_many_packages_we_looked_at
