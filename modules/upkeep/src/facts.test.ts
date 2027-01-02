@@ -1,4 +1,5 @@
 import { describe, expect, it } from "vitest";
+import { checkAnswer, type Reason } from "@wellused/contract";
 import { readGitHub } from "../../../packages/sources/src/github";
 import { upkeepAnswer, upkeepFacts } from "./index";
 import type { UpkeepRead } from "./facts";
@@ -28,6 +29,12 @@ async function example(): Promise<UpkeepRead> {
 }
 const values = (read: UpkeepRead) => Object.fromEntries(upkeepFacts(read, at).map(f => [f.id, f.value]));
 
+function releaseReason(reasons: readonly Reason[]): Reason {
+  const reason = reasons.find(item => item.id === "last_release_at");
+  if (reason === undefined) throw new Error("no last_release_at reason");
+  return reason;
+}
+
 describe("upkeepFacts", () => {
   it("uses saved source data, preserves provenance, and produces an answer", async () => {
     const read = await example();
@@ -39,7 +46,8 @@ describe("upkeepFacts", () => {
   });
   it("keeps a failed read unknown and records its reason and time", () => {
     const facts = upkeepFacts({ project, github: { ok: false, reason: "offline", read_at: at } }, at, { githubApiBaseUrl: "https://example.org", githubGraphqlUrl: "https://example.org/query" });
-    expect(facts.every(f => f.value === null && f.source === "GitHub: offline" && f.url?.startsWith("https://example.org/") && f.read_at === at)).toBe(true);
+    expect(facts.filter(f => f.id !== "releases_state").every(f => f.value === null && f.source === "GitHub: offline" && f.url?.startsWith("https://example.org/") && f.read_at === at)).toBe(true);
+    expect(facts.find(f => f.id === "releases_state")).toMatchObject({ value: "unknown", source: "GitHub: offline", read_at: at });
   });
   it("calculates odd and even medians without dropping unknown observations", async () => {
     const read = await example();
@@ -71,6 +79,46 @@ describe("upkeepFacts", () => {
     expect(upkeepFacts(read, at, { maxUnreadFraction: 0.2 }).find(f => f.id === "median_issue_answer_days")?.value).toBe(4.5);
     read.github.value.pr_answer_days = [1, 2, 3, 4, { unanswered_at: date(15) }];
     expect(upkeepFacts(read, at, { unansweredAgeDays: 20 }).find(f => f.id === "median_pr_answer_days")?.value).toBeNull();
+  });
+  it("tells no releases apart from unreadable release dates without changing the number", async () => {
+    const read = await example();
+    if (!read.github || !("value" in read.github)) throw new Error("missing GitHub");
+    const release = read.github.value.releases?.[0];
+    if (!release) throw new Error("missing release");
+
+    read.github.value.releases = [];
+    const emptyAnswer = upkeepAnswer(project, upkeepFacts(read, at), at);
+    expect(releaseReason(emptyAnswer.reasons).text).toBe("It has no release on GitHub.");
+    expect(releaseReason(emptyAnswer.reasons).points).toBe(0);
+    expect(emptyAnswer.missing).toContain("last_release_at");
+    expect(emptyAnswer.facts.find(f => f.id === "last_release_at")?.value).toBeNull();
+    expect(emptyAnswer.facts.find(f => f.id === "releases_state")?.value).toBe("none");
+    expect(emptyAnswer.missing).not.toContain("releases_state");
+    expect(checkAnswer(emptyAnswer)).toEqual({ ok: true, valid: true });
+
+    read.github.value.releases = null;
+    const unreadableAnswer = upkeepAnswer(project, upkeepFacts(read, at), at);
+    expect(releaseReason(unreadableAnswer.reasons).text).toBe("When the last release was made could not be read.");
+    expect(releaseReason(unreadableAnswer.reasons).points).toBe(0);
+    expect(unreadableAnswer.missing).toContain("last_release_at");
+    expect(unreadableAnswer.facts.find(f => f.id === "releases_state")?.value).toBe("unknown");
+    expect(unreadableAnswer.number).toBe(emptyAnswer.number);
+    expect(unreadableAnswer.known_share).toBe(emptyAnswer.known_share);
+    expect(checkAnswer(unreadableAnswer)).toEqual({ ok: true, valid: true });
+
+    read.github.value.releases = [{ ...release, date: null }];
+    const undatedAnswer = upkeepAnswer(project, upkeepFacts(read, at), at);
+    expect(releaseReason(undatedAnswer.reasons).text).toBe("When the last release was made could not be read.");
+    expect(undatedAnswer.missing).toContain("last_release_at");
+    expect(undatedAnswer.facts.find(f => f.id === "releases_state")?.value).toBe("unknown");
+    expect(checkAnswer(undatedAnswer)).toEqual({ ok: true, valid: true });
+
+    read.github.value.releases = [release];
+    const normalAnswer = upkeepAnswer(project, upkeepFacts(read, at), at);
+    expect(releaseReason(normalAnswer.reasons).text).toBe("The last release was 28 days ago, on 2 December 2026.");
+    expect(normalAnswer.missing).not.toContain("last_release_at");
+    expect(normalAnswer.facts.find(f => f.id === "releases_state")?.value).toBe("present");
+    expect(checkAnswer(normalAnswer)).toEqual({ ok: true, valid: true });
   });
 
 });

@@ -186,9 +186,13 @@ function evaluateRule(
   rule: UpkeepRule,
   value: FactValue,
   as_of: string,
+  releases_state: FactValue,
 ): { points: number; text: string } {
   if (rule.kind === "days_since") {
     if (typeof value === "string") return dateReason(rule, value, as_of);
+    if (rule.fact_id === "last_release_at" && releases_state === "none") {
+      return { points: 0, text: "It has no release on GitHub." };
+    }
     return { points: 0, text: describeMissingReason(rule) };
   }
 
@@ -212,9 +216,10 @@ export function buildUpkeepReasons(
     values.set(fact.id, fact.value);
   }
 
+  const releases_state = values.get("releases_state") ?? null;
   return UPKEEP_RULES.map((rule) => {
     const value = values.has(rule.fact_id) ? values.get(rule.fact_id)! : null;
-    const result = evaluateRule(rule, value, as_of);
+    const result = evaluateRule(rule, value, as_of, releases_state);
     return {
       id: rule.id,
       text: result.text,
