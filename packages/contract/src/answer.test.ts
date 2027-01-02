@@ -190,6 +190,105 @@ describe("buildAnswer", () => {
     expect(DEFAULT_ANSWER_SETTINGS.minReachableShare).toBe(0.5);
   });
 
+  it("shows reason points with at most one decimal", () => {
+    const answer = buildAnswer(
+      "score",
+      project,
+      [fact("a", 1)],
+      [reason("r1", 9.299298460038987, 12, ["a"])],
+      "1.0.0",
+      asOf,
+    );
+    expect(answer.reasons[0]?.points).toBe(9.3);
+    expect(answer.reasons[0]?.points.toString()).not.toContain("299298");
+  });
+
+  it("leaves whole points unchanged", () => {
+    const answer = buildAnswer(
+      "score",
+      project,
+      [fact("a", 1)],
+      [reason("r1", 7, 12, ["a"])],
+      "1.0.0",
+      asOf,
+    );
+    expect(answer.reasons[0]?.points).toBe(7);
+  });
+
+  it("rounds points just below the maximum without passing it", () => {
+    const answer = buildAnswer(
+      "score",
+      project,
+      [fact("a", 1)],
+      [reason("r1", 9.96, 10, ["a"]), reason("r2", 9.299, 9.3, ["a"])],
+      "1.0.0",
+      asOf,
+    );
+    expect(answer.reasons[0]?.points).toBe(10);
+    expect(answer.reasons[0]?.points).toBeLessThanOrEqual(10);
+    expect(answer.reasons[1]?.points).toBe(9.3);
+    expect(answer.reasons[1]?.points).toBeLessThanOrEqual(9.3);
+  });
+
+  it("calculates the number from exact points, not rounded ones", () => {
+    const answer = buildAnswer(
+      "score",
+      project,
+      [fact("a", 1)],
+      [reason("r1", 2.04, 3, ["a"]), reason("r2", 2.04, 3, ["a"])],
+      "1.0.0",
+      asOf,
+    );
+    // Exact: 4.08 / 6 = 68%. Rounded first: 4 / 6 = 67%.
+    expect(answer.number).toBe(68);
+    expect(answer.reasons.map((item) => item.points)).toEqual([2, 2]);
+    expect(answer.known_share).toBe(1);
+  });
+
+  it("calculates known_share from exact points too", () => {
+    const answer = buildAnswer(
+      "score",
+      project,
+      [fact("a", 1), fact("b", null)],
+      [reason("r1", 2.04, 3, ["a"]), reason("r2", 2.04, 3, ["b"])],
+      "1.0.0",
+      asOf,
+    );
+    expect(answer.known_share).toBe(0.5);
+    expect(answer.number).toBe(68);
+    expect(answer.reasons.map((item) => item.points)).toEqual([2, 2]);
+  });
+
+  it("does not change the reasons that were passed in", () => {
+    const original = reason("r1", 9.299298460038987, 12, ["a"]);
+    const before = { ...original, fact_ids: [...original.fact_ids] };
+    const answer = buildAnswer(
+      "score",
+      project,
+      [fact("a", 1)],
+      [original],
+      "1.0.0",
+      asOf,
+    );
+    expect(answer.reasons[0]?.points).toBe(9.3);
+    expect(original).toEqual(before);
+    expect(answer.reasons[0]).not.toBe(original);
+  });
+
+  it("keeps the points decimals limit as a named setting", () => {
+    expect(DEFAULT_ANSWER_SETTINGS.pointsDecimals).toBe(1);
+    const answer = buildAnswer(
+      "score",
+      project,
+      [fact("a", 1)],
+      [reason("r1", 9.6, 12, ["a"])],
+      "1.0.0",
+      asOf,
+      { pointsDecimals: 0 },
+    );
+    expect(answer.reasons[0]?.points).toBe(10);
+  });
+
   it("clamps points over the maximum when building", () => {
     const answer = buildAnswer(
       "score",

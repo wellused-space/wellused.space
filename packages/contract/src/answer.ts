@@ -49,12 +49,15 @@ export interface AnswerSettings {
   minReachableShare: number;
   minScore: number;
   maxScore: number;
+  /** Most decimal places shown for the points of a reason. */
+  pointsDecimals: number;
 }
 
 export const DEFAULT_ANSWER_SETTINGS: Readonly<AnswerSettings> = Object.freeze({
   minReachableShare: 0.5,
   minScore: 0,
   maxScore: 100,
+  pointsDecimals: 1,
 });
 
 export type AnswerCheck =
@@ -156,6 +159,13 @@ function resolveSettings(settings: Partial<AnswerSettings> | undefined): AnswerS
     throw new RangeError("minReachableShare must be between 0 and 1");
   }
   if (
+    !Number.isInteger(merged.pointsDecimals) ||
+    merged.pointsDecimals < 0 ||
+    merged.pointsDecimals > 20
+  ) {
+    throw new RangeError("pointsDecimals must be a whole number from 0 to 20");
+  }
+  if (
     !Number.isFinite(merged.minScore) ||
     !Number.isFinite(merged.maxScore) ||
     merged.maxScore <= merged.minScore
@@ -170,6 +180,17 @@ function clampPoints(points: number, maxPoints: number): number {
     return 0;
   }
   return Math.min(Math.max(points, 0), maxPoints);
+}
+
+function roundPoints(
+  points: number,
+  maxPoints: number,
+  decimals: number,
+): number {
+  const clamped = clampPoints(points, maxPoints);
+  const factor = 10 ** decimals;
+  const rounded = Math.round((clamped + Number.EPSILON) * factor) / factor;
+  return Math.min(Math.max(rounded, 0), maxPoints);
 }
 
 /**
@@ -239,6 +260,7 @@ export function buildAnswer(
     known_share: knownShare,
     reasons: reasons.map((reason) => ({
       ...reason,
+      points: roundPoints(reason.points, reason.max_points, limits.pointsDecimals),
       fact_ids: [...reason.fact_ids],
     })),
     missing,
