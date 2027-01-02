@@ -47,7 +47,7 @@ report-to-fix intervals ending by `as_of`, and needs three by default. Current
 OSV reader results have no fix dates, so it will normally be null. Sources and
 read timestamps accompany each fact; failures are included in the source label
 where the readers expose a reason. `options` can override `minKnownFixes`,
-`githubApiBaseUrl`, `scorecardBaseUrl`, `osvUrl`, and `cisaUrl`.
+`githubApiBaseUrl`, `scorecardBaseUrl`, `depsDevBaseUrl`, `osvUrl`, and `cisaUrl`.
 
 Generated deps.dev data © Google LLC, CC BY 4.0; see
 https://docs.deps.dev/api/ and https://creativecommons.org/licenses/by/4.0/.

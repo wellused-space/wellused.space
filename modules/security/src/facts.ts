@@ -17,6 +17,7 @@ export interface SecurityFactsOptions {
   minKnownFixes?: number;
   githubApiBaseUrl?: string;
   scorecardBaseUrl?: string;
+  depsDevBaseUrl?: string;
   osvUrl?: string;
   cisaUrl?: string;
 }
@@ -25,6 +26,7 @@ export const DEFAULT_SECURITY_FACTS_OPTIONS = Object.freeze({
   minKnownFixes: 3,
   githubApiBaseUrl: "https://api.github.com",
   scorecardBaseUrl: "https://api.scorecard.dev/projects",
+  depsDevBaseUrl: "https://api.deps.dev/v3alpha",
   osvUrl: "https://api.osv.dev/v1/query",
   cisaUrl: "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json",
 });
@@ -43,7 +45,7 @@ export function securityFacts(read: SecurityRead, as_of: string, options: Securi
   const packages = depsDev?.packages;
   const packagesLookedAt = packages?.length ?? 0;
   const packagesComplete = depsDev?.complete === true;
-  const depsDevUrl = `https://api.deps.dev/v3alpha/projects/${encodeURIComponent(parts.join("/"))}:packageversions`;
+  const depsDevUrl = `${settings.depsDevBaseUrl.replace(/\/+$/, "")}/projects/${encodeURIComponent(parts.join("/"))}:packageversions`;
   const queried = new Set(read.vulnerabilities?.packages.map(key) ?? []);
   const complete = packages != null && packages.length > 0 && result !== undefined &&
     result.failures.length === 0 && result.unsupported.length === 0 &&

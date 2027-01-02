@@ -109,6 +109,7 @@ describe("securityFacts", () => {
     const facts = securityFacts(read, at);
     expect(get(read, "packages_looked_at").value).toBe(5);
     expect(get(read, "packages_complete").value).toBe(true);
+    expect(securityFacts(read, at, { depsDevBaseUrl: "https://example.org/" }).find(f => f.id === "packages_complete")?.url).toBe("https://example.org/projects/github.com%2Fexpressjs%2Fexpress:packageversions");
     const answer = securityAnswer(project, facts, at);
     expect(answer.reasons.find(r => r.id === "open_critical")?.text).toBe("No critical vulnerabilities are known in the latest version.");
     expect(answer.reasons.find(r => r.id === "open_high")?.text).toBe("No high-severity vulnerabilities are known in the latest version.");
