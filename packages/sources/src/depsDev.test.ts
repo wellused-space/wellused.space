@@ -50,6 +50,27 @@ describe("readDepsDev", () => {
     const { options } = fake({ versions: [go("github.com/Owner/Repo", "1.0.0"), go("github.com/owner/repo", "2.0.0"), go("github.com/OWNER/REPO", "3.0.0-rc.1")] }, { packagesLimit: 1 });
     expect(await readDepsDev(project, options)).toEqual({ packages: [{ system: "GO", name: "github.com/Owner/Repo", version: "2.0.0", reason: null }], reason: null, complete: true });
   });
+  it("ignores bundled copies while keeping real packages and completeness", async () => {
+    const versions = [key("express", "5.3.0"), key("bundle>0.1.0>express", "4.14.0"), key("other>2.0.0>nested>express", "4.17.1")];
+    const { options } = fake({ versions });
+    expect(await readDepsDev(project, options)).toEqual({
+      packages: [{ system: "NPM", name: "express", version: "5.3.0", reason: null }],
+      reason: null,
+      complete: true,
+    });
+  });
+  it("does not count bundled copies toward packagesLimit", async () => {
+    const versions = [key("express", "5.3.0"), key("a", "1.0.0"),
+      ...Array.from({ length: 6 }, (_, i) => key(`bundle${i}>0.1.0>express`, "4.14.0"))];
+    const { options } = fake({ versions }, { packagesLimit: 2 });
+    const result = await readDepsDev(project, options);
+    expect(result.packages?.map(p => p.name)).toEqual(["express", "a"]);
+    expect(result.complete).toBe(true);
+  });
+  it("returns an incomplete empty list when only bundled copies remain", async () => {
+    const { options } = fake({ versions: [key("bundle>0.1.0>express", "4.14.0")] });
+    expect(await readDepsDev(project, options)).toEqual({ packages: [], reason: null, complete: false });
+  });
   it("marks an answer at the versions limit incomplete", async () => {
     const { options } = fake({ versions: [key("express", "1.0.0")] }, { projectVersionsLimit: 1 });
     expect((await readDepsDev(project, options)).complete).toBe(false);

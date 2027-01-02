@@ -77,6 +77,8 @@ export async function readDepsDev(project: DepsDevProject, options: DepsDevOptio
     const name = nullableText(key?.name);
     const version = nullableText(key?.version);
     if (!system || !name || !stable(version)) continue;
+    // deps.dev writes a bundled copy as a>1.2.3>b, which is not a package of the project.
+    if (name.includes(">")) continue;
     const id = JSON.stringify([system, system.toUpperCase() === "GO" ? name.toLowerCase() : name]);
     let pkg = packages.get(id);
     if (!pkg) {

@@ -253,6 +253,9 @@ it("replays the saved real source answers all the way to the four answers", asyn
   }
   expect(unexpected).toEqual([]);
   expect(pending.map(request => (request.body as any)?.package?.name).sort()).toEqual([
+    "@aliceo2/control>1.17.0>express",
+    "@andyhite/react-scripts>0.6.0-private.1>express",
+    "@andyhite/react-scripts>0.6.0-private.2>express",
     "@andyhite/react-scripts>0.6.0-private.3>express",
     "github.com/Sveltejs/svelte",
     "github.com/sveltejs/svelte",
