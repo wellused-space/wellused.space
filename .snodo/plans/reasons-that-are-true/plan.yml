@@ -1,0 +1,9 @@
+intent: Every reason says what was really read, in numbers that a person can read.
+name: reasons-that-are-true
+waves:
+- depends_on: []
+  id: 1
+  tasks:
+  - 1.1_points_a_person_can_read
+  - 1.2_a_project_without_a_release
+  - 1.3_which_license_we_read
