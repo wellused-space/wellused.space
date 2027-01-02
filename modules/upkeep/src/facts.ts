@@ -52,6 +52,14 @@ function latestRelease(data: GitHubData | undefined): string | null {
   return releases.reduce((latest, release) => Date.parse(release.date!) > Date.parse(latest) ? release.date! : latest, releases[0]!.date!);
 }
 
+function releasesState(data: GitHubData | undefined): "none" | "unknown" | "present" {
+  const releases = data?.releases;
+  if (releases === null || releases === undefined) return "unknown";
+  if (releases.length === 0) return "none";
+  if (releases.some(r => r.date === null || !Number.isFinite(Date.parse(r.date)))) return "unknown";
+  return "present";
+}
+
 /** Convert already-read GitHub data into facts without accessing the clock or network. */
 export function upkeepFacts(read: UpkeepRead, as_of: string, options: UpkeepFactsOptions = {}): Fact[] {
   const settings = { ...DEFAULT_UPKEEP_FACTS_OPTIONS, ...options };
@@ -64,6 +72,7 @@ export function upkeepFacts(read: UpkeepRead, as_of: string, options: UpkeepFact
   return [
     fact("last_commit_at", data?.last_commit_at ?? null, `${repo}/commits`),
     fact("last_release_at", latestRelease(data), `${repo}/releases`),
+    fact("releases_state", releasesState(data), `${repo}/releases`),
     fact("active_maintainers_90d", data?.active_maintainers_90d ?? null, `${repo}/commits`),
     fact("top_maintainer_share", data?.top_maintainer_share ?? null, `${repo}/commits`),
     fact("median_issue_answer_days", median(data?.issue_answer_days, as_of, settings), settings.githubGraphqlUrl),

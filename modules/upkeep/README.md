@@ -36,4 +36,4 @@ relevant GitHub API endpoint. `githubApiBaseUrl`, `githubGraphqlUrl`, and
 
 For issues and pull requests, we take the 50 newest created more than 14 days ago and measure the time to the first answer from someone other than the author or a bot; those without an answer count their wait so far. At least five readable threads are needed, and the median is unknown if more than a tenth could not be read.
 
-Release dates are taken from the latest dated release; if any release has an unknown date, the latest is unknown.
+Release dates are taken from the latest dated release; if any release has an unknown date, the latest is unknown. When GitHub confirms there are no releases, the reason says "It has no release on GitHub.", while `last_release_at` stays null and missing and a non-null `releases_state` fact tells that apart from a release that could not be read without adding points.
