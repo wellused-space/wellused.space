@@ -35,6 +35,13 @@ export interface SecurityFactValues {
   exploited: number | null;
   median_fix_days: number | null;
   has_security_policy: boolean | null;
+  packages_looked_at: number | null;
+  packages_complete: boolean | null;
+}
+
+interface SecurityPackages {
+  lookedAt: number | null;
+  complete: boolean | null;
 }
 
 function formatNumber(value: number): string {
@@ -85,7 +92,7 @@ function normalizeFacts(facts: Fact[], as_of: string): Fact[] {
   return normalized;
 }
 
-function describeReason(rule: SecurityRule, value: number | boolean): string {
+function describeReason(rule: SecurityRule, value: number | boolean, packages: SecurityPackages): string {
   switch (rule.fact_id) {
     case "scorecard":
       return `The OpenSSF Scorecard is ${formatNumber(Number(value))} out of 10.`;
@@ -94,8 +101,11 @@ function describeReason(rule: SecurityRule, value: number | boolean): string {
     case "open_other": {
       const severity = rule.fact_id === "open_critical" ? "critical " : rule.fact_id === "open_high" ? "high-severity " : "other ";
       const count = Number(value);
-      if (count === 0) return `No ${severity}vulnerabilities are known in the latest version.`;
-      return `${formatNumber(count)} ${severity}${count === 1 ? "vulnerability is" : "vulnerabilities are"} known in the latest version.`;
+      const where = packages.complete === false && packages.lookedAt !== null
+        ? `in the ${formatNumber(packages.lookedAt)} ${packages.lookedAt === 1 ? "package" : "packages"} we looked at`
+        : "in the latest version";
+      if (count === 0) return `No ${severity}vulnerabilities are known ${where}.`;
+      return `${formatNumber(count)} ${severity}${count === 1 ? "vulnerability is" : "vulnerabilities are"} known ${where}.`;
     }
     case "median_fix_days":
       return `Half of the vulnerabilities were fixed within ${formatNumber(Number(value))} ${value === 1 ? "day" : "days"}.`;
@@ -125,11 +135,11 @@ function describeMissingReason(rule: SecurityRule): string {
   }
 }
 
-function buildReason(rule: SecurityRule, value: number | boolean): Reason {
+function buildReason(rule: SecurityRule, value: number | boolean, packages: SecurityPackages): Reason {
   const points = pointsForRule(rule, value);
   return {
     id: rule.id,
-    text: describeReason(rule, value),
+    text: describeReason(rule, value, packages),
     points,
     max_points: rule.max_points,
     fact_ids: [rule.fact_id],
@@ -157,8 +167,15 @@ export function securityAnswer(
   const normalized = normalizeFacts(facts, as_of);
   const values = new Map<string, FactValue>();
   for (const fact of normalized) {
-    if (isSecurityFactId(fact.id)) values.set(fact.id, fact.value);
+    if (isSecurityFactId(fact.id) || fact.id === "packages_looked_at" || fact.id === "packages_complete") {
+      values.set(fact.id, fact.value);
+    }
   }
+  const lookedAt = values.get("packages_looked_at");
+  const packages: SecurityPackages = {
+    lookedAt: typeof lookedAt === "number" && Number.isFinite(lookedAt) ? lookedAt : null,
+    complete: typeof values.get("packages_complete") === "boolean" ? values.get("packages_complete") as boolean : null,
+  };
 
   const reasons: Reason[] = [];
   for (const rule of SECURITY_RULES) {
@@ -175,10 +192,10 @@ export function securityAnswer(
     }
     if ("steps" in rule) {
       if (typeof value !== "number") continue;
-      reasons.push(buildReason(rule, value));
+      reasons.push(buildReason(rule, value, packages));
     } else {
       if (typeof value !== "boolean") continue;
-      reasons.push(buildReason(rule, value));
+      reasons.push(buildReason(rule, value, packages));
     }
   }
 

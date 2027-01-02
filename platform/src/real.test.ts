@@ -171,9 +171,9 @@ const expected =
       ],
       "reasons": [
         "The OpenSSF Scorecard is 4.5 out of 10.",
-        "No critical vulnerabilities are known in the latest version.",
-        "No high-severity vulnerabilities are known in the latest version.",
-        "No other vulnerabilities are known in the latest version.",
+        "No critical vulnerabilities are known in the 4 packages we looked at.",
+        "No high-severity vulnerabilities are known in the 4 packages we looked at.",
+        "No other vulnerabilities are known in the 4 packages we looked at.",
         "The median time to a fixed release could not be read.",
         "It has a security policy."
       ]

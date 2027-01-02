@@ -39,7 +39,11 @@ export function securityFacts(read: SecurityRead, as_of: string, options: Securi
   const repo = `${settings.githubApiBaseUrl.replace(/\/+$/, "")}/repos/${parts[1]}/${parts[2]}`;
   const scoreUrl = `${settings.scorecardBaseUrl.replace(/\/+$/, "")}/${parts.join("/")}`;
   const result = read.vulnerabilities?.value;
-  const packages = read.depsDev?.value.packages;
+  const depsDev = read.depsDev?.value;
+  const packages = depsDev?.packages;
+  const packagesLookedAt = packages?.length ?? 0;
+  const packagesComplete = depsDev?.complete === true;
+  const depsDevUrl = `https://api.deps.dev/v3alpha/projects/${encodeURIComponent(parts.join("/"))}:packageversions`;
   const queried = new Set(read.vulnerabilities?.packages.map(key) ?? []);
   const complete = packages != null && packages.length > 0 && result !== undefined &&
     result.failures.length === 0 && result.unsupported.length === 0 &&
@@ -70,5 +74,7 @@ export function securityFacts(read: SecurityRead, as_of: string, options: Securi
     fact("exploited", exploited, result && !result.cisa.ok ? `OSV and CISA: ${result.cisa.reason}` : "OSV and CISA", settings.cisaUrl, result?.cisa.read_at ?? as_of),
     fact("median_fix_days", median, osvSource, settings.osvUrl, osvAt),
     fact("has_security_policy", read.github?.value.has_security_policy ?? null, "GitHub", `${repo}/contents`, read.github?.read_at ?? as_of),
+    fact("packages_looked_at", packagesLookedAt, "deps.dev", depsDevUrl, read.depsDev?.read_at ?? as_of),
+    fact("packages_complete", packagesComplete, "deps.dev", depsDevUrl, read.depsDev?.read_at ?? as_of),
   ];
 }

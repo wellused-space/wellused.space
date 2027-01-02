@@ -234,6 +234,31 @@ describe("securityAnswer", () => {
     expect(checkAnswer(answer)).toEqual({ ok: true, valid: true });
   });
 
+  it.each([
+    [true, 5, "No critical vulnerabilities are known in the latest version."],
+    [false, 5, "No critical vulnerabilities are known in the 5 packages we looked at."],
+    [false, 1, "No critical vulnerabilities are known in the 1 package we looked at."],
+  ] as const)("describes an incomplete package list as %s with %s packages", (complete, lookedAt, text) => {
+    const answer = securityAnswer(
+      project,
+      factsFrom({ ...strongValues, packages_complete: complete, packages_looked_at: lookedAt }),
+      asOf,
+    );
+    expect(answer.reasons.find((r) => r.id === "open_critical")?.text).toBe(text);
+    expect(answer.missing).toEqual([]);
+    expect(answer.facts.find((f) => f.id === "packages_looked_at")?.value).toBe(lookedAt);
+    expect(answer.facts.find((f) => f.id === "packages_complete")?.value).toBe(complete);
+    expect(checkAnswer(answer)).toEqual({ ok: true, valid: true });
+  });
+
+  it("keeps vulnerability points and the number when the package list is incomplete", () => {
+    const complete = answerWith({ packages_complete: true, packages_looked_at: 5 });
+    const incomplete = answerWith({ packages_complete: false, packages_looked_at: 5 });
+    expect(incomplete.number).toBe(complete.number);
+    expect(incomplete.reasons.map((r) => r.points)).toEqual(complete.reasons.map((r) => r.points));
+    expect(incomplete.missing).toEqual([]);
+  });
+
   it("gives the same answer twice for the same facts", () => {
     const facts = factsFrom({ ...strongValues, exploited: 1 });
     const first = securityAnswer(project, facts, asOf);

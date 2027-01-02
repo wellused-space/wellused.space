@@ -53,9 +53,6 @@ replayed numbers describe these samples, not the live projects.
 without network access, and records the numbers, sentences and missing facts.
 The capture uses `gh auth token` only in memory; the token is not in the fixture.
 
-The regression also exposes limitations: security facts currently ignore
-incomplete deps.dev mappings, so some vulnerability counts can appear complete
-when they are not (shortening the fixture can also hide that incompleteness).
-Do not rely on those claims as complete evidence. The shortened commit histories are also treated
+The regression also exposes a limitation: the shortened commit histories are also treated
 as complete windows by the reader, so contributor counts and maintainer shares
 represent only the saved sample.

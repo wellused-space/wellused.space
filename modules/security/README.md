@@ -37,8 +37,11 @@ Packages without a recognized stable version are omitted by deps.dev without mak
 
 OSV counts are null if there are no mapped packages, a package has no known
 version, any package was not queried, or a query failed or was unsupported.
-The counts describe the packages returned by deps.dev, which may be limited;
-they are not proof of complete project coverage. Exploited is null if CISA or
+When deps.dev returns only some of a project's packages, the counts still
+describe the packages we looked at, and the reason sentences say how many.
+The facts `packages_looked_at` and `packages_complete` record that count and
+whether it is all; they earn no points and are never listed as missing.
+Exploited is null if CISA or
 any vulnerability's CVE match is unknown. The median uses known nonnegative
 report-to-fix intervals ending by `as_of`, and needs three by default. Current
 OSV reader results have no fix dates, so it will normally be null. Sources and
