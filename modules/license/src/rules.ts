@@ -134,25 +134,25 @@ function knownSpdxRule(
   if (value === null) {
     return {
       points: 0,
-      text: "The license of the latest release could not be read.",
+      text: "The license of the project could not be read.",
     };
   }
   if (typeof value !== "string") {
     return {
       points: 0,
-      text: "The license of the latest release could not be read.",
+      text: "The license of the project could not be read.",
     };
   }
   const trimmed = value.trim();
   if (trimmed === "" || trimmed.toUpperCase() === "NOASSERTION") {
     return {
       points: 0,
-      text: "The latest release does not name a known license.",
+      text: "The project does not name a known license.",
     };
   }
   return {
     points: rule.max_points,
-    text: `The latest release is under the ${value} license.`,
+    text: `The project is under the ${value} license.`,
   };
 }
 

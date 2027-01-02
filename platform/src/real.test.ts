@@ -64,7 +64,7 @@ const expected =
       "missing": [],
       "reasons": [
         "It has a license file.",
-        "The latest release is under the MIT license.",
+        "The project is under the MIT license.",
         "It has OSI approval.",
         "The license has no copyleft terms.",
         "The license has not changed in the last five years.",
@@ -123,7 +123,7 @@ const expected =
       "missing": [],
       "reasons": [
         "It has a license file.",
-        "The latest release is under the MIT license.",
+        "The project is under the MIT license.",
         "It has OSI approval.",
         "The license has no copyleft terms.",
         "The license has not changed in the last five years.",
@@ -184,7 +184,7 @@ const expected =
       "missing": [],
       "reasons": [
         "It has a license file.",
-        "The latest release is under the MIT license.",
+        "The project is under the MIT license.",
         "It has OSI approval.",
         "The license has no copyleft terms.",
         "The license has not changed in the last five years.",
