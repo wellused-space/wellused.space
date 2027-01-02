@@ -43,3 +43,96 @@ describe("vulnerability sources", () => {
     expect(result.cisa).toEqual(cisa);
   });
 });
+
+describe("vulnerability pagination and unreadable entries", () => {
+  const cisa = { ok: true as const, value: [], read_at: "now" };
+  const bodyOf = (init: unknown) => JSON.parse((init as typeof init & { body: string }).body);
+  const request = (id: string) => ({ id, aliases: [], published: "2026-01-01T00:00:00Z", database_specific: { severity: "LOW" } });
+
+  it("reads one page with the unchanged request body", async () => {
+    const bodies: unknown[] = [];
+    const fetch: FetchLike = async (_address, init) => {
+      bodies.push(bodyOf(init));
+      return reply({ vulns: [request("GHSA-one")] });
+    };
+    const result = await readVulnerabilities([pkg], { fetch, clock, cisa });
+    expect(bodies).toEqual([{ package: { ecosystem: "npm", name: "lodash" }, version: "4.17.20" }]);
+    expect(result.failures).toEqual([]);
+    expect(result.vulnerabilities.map(v => v.id)).toEqual(["GHSA-one"]);
+  });
+
+  it("reads a second page with the next_page_token as page_token", async () => {
+    const bodies: unknown[] = [];
+    const fetch: FetchLike = async (_address, init) => {
+      const body = bodyOf(init);
+      bodies.push(body);
+      return bodies.length === 1
+        ? reply({ vulns: [request("GHSA-one")], next_page_token: "page-2" })
+        : reply({ vulns: [request("GHSA-two")] });
+    };
+    const result = await readVulnerabilities([pkg], { fetch, clock, cisa });
+    expect(bodies).toEqual([
+      { package: { ecosystem: "npm", name: "lodash" }, version: "4.17.20" },
+      { package: { ecosystem: "npm", name: "lodash" }, version: "4.17.20", page_token: "page-2" },
+    ]);
+    expect(result.failures).toEqual([]);
+    expect(result.vulnerabilities.map(v => v.id)).toEqual(["GHSA-one", "GHSA-two"]);
+  });
+
+  it("keeps the first page and names a failed second page", async () => {
+    let calls = 0;
+    const fetch: FetchLike = async () => {
+      calls += 1;
+      return calls === 1 ? reply({ vulns: [request("GHSA-one")], next_page_token: "page-2" }) : { status: 500 };
+    };
+    const result = await readVulnerabilities([pkg], { fetch, clock, cisa, maxTries: 1 });
+    expect(result.vulnerabilities.map(v => v.id)).toEqual(["GHSA-one"]);
+    expect(result.failures).toHaveLength(1);
+    expect(result.failures[0]).toMatchObject({ package: pkg, reason: "http 500" });
+  });
+
+  it("stops at the page setting and names the package", async () => {
+    let calls = 0;
+    const fetch: FetchLike = async () => {
+      calls += 1;
+      return reply({ vulns: [request(`GHSA-${calls}`)], next_page_token: `page-${calls + 1}` });
+    };
+    const result = await readVulnerabilities([pkg], { fetch, clock, cisa, maxPages: 2 });
+    expect(calls).toBe(2);
+    expect(result.vulnerabilities.map(v => v.id)).toEqual(["GHSA-1", "GHSA-2"]);
+    expect(result.failures).toHaveLength(1);
+    expect(result.failures[0]).toMatchObject({ package: pkg, reason: "too many pages" });
+  });
+
+  it("reads the page setting from settings too", async () => {
+    let calls = 0;
+    const fetch: FetchLike = async () => {
+      calls += 1;
+      return reply({ vulns: [request("GHSA-one")], next_page_token: "page-2" });
+    };
+    const result = await readVulnerabilities([pkg], { fetch, clock, cisa, settings: { maxPages: 1 } });
+    expect(calls).toBe(1);
+    expect(result.failures[0]?.reason).toBe("too many pages");
+  });
+
+  it("counts the same vulnerability once across pages", async () => {
+    let calls = 0;
+    const fetch: FetchLike = async () => {
+      calls += 1;
+      return calls === 1
+        ? reply({ vulns: [request("GHSA-same")], next_page_token: "page-2" })
+        : reply({ vulns: [request("GHSA-same"), request("GHSA-other")] });
+    };
+    const result = await readVulnerabilities([pkg], { fetch, clock, cisa });
+    expect(result.failures).toEqual([]);
+    expect(result.vulnerabilities.map(v => v.id)).toEqual(["GHSA-same", "GHSA-other"]);
+  });
+
+  it("names a package with an entry that has no id and keeps what was read", async () => {
+    const fetch: FetchLike = async () => reply({ vulns: [request("GHSA-ok"), { aliases: ["CVE-2026-1"] }] });
+    const result = await readVulnerabilities([pkg], { fetch, clock, cisa });
+    expect(result.vulnerabilities.map(v => v.id)).toEqual(["GHSA-ok"]);
+    expect(result.failures).toHaveLength(1);
+    expect(result.failures[0]).toMatchObject({ package: pkg, reason: "invalid OSV vulnerability" });
+  });
+});

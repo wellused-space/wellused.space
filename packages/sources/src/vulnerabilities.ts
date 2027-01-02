@@ -1,7 +1,8 @@
 /** OSV package queries and a reusable CISA known-exploited feed. */
-import { nullableDate, nullableText, readJson, type ReadJsonOptions, type ReadResult } from "./reader";
+import { nullableDate, nullableText, readJson, type ReadJsonOptions, type ReadResult, type ReadSettings } from "./reader";
 
 export const DEFAULT_OSV_URL = "https://api.osv.dev/v1/query";
+export const DEFAULT_OSV_MAX_PAGES = 10;
 export const DEFAULT_CISA_MAX_BYTES = 10_000_000;
 export const DEFAULT_CISA_URL = "https://www.cisa.gov/sites/default/files/feeds/known_exploited_vulnerabilities.json";
 
@@ -19,9 +20,14 @@ export interface Vulnerability {
 export type CisaResult =
   | { ok: true; value: string[]; read_at: string }
   | { ok: false; reason: string; read_at: string };
-export interface VulnerabilityOptions extends ReadJsonOptions {
+export interface VulnerabilitySettings {
+  /** The most OSV pages read for one package. */
+  maxPages?: number;
+}
+export interface VulnerabilityOptions extends Omit<ReadJsonOptions, "settings">, VulnerabilitySettings {
   osvUrl?: string;
   cisa: CisaResult;
+  settings?: ReadSettings & VulnerabilitySettings;
 }
 export interface CisaOptions extends ReadJsonOptions { cisaUrl?: string }
 export interface VulnerabilityResult {
@@ -80,25 +86,48 @@ export async function readVulnerabilities(packages: VulnerabilityPackage[], opti
   const failures: VulnerabilityResult["failures"] = [];
   const unsupported: VulnerabilityPackage[] = [];
   const seen = new Set<string>();
+  const configuredPages = options.maxPages ?? options.settings?.maxPages;
+  const maxPages = typeof configuredPages === "number" && Number.isFinite(configuredPages)
+    ? Math.max(1, Math.floor(configuredPages))
+    : DEFAULT_OSV_MAX_PAGES;
   for (const pkg of packages) {
     const ecosystem = ECOSYSTEMS[pkg.system.toUpperCase()];
     if (!ecosystem) { unsupported.push(pkg); continue; }
-    const body = JSON.stringify({ package: { ecosystem, name: pkg.name }, version: pkg.version });
-    const result: ReadResult = await readJson(options.osvUrl ?? DEFAULT_OSV_URL, {
-      ...options,
-      // readJson owns validation, retries, timeouts and body limits. Only the
-      // outgoing request is adapted to the OSV query protocol.
-      fetch: (address, init) => options.fetch(address, {
-        ...init, method: "POST", headers: { ...init.headers, "content-type": "application/json" }, body,
-      } as typeof init & { body: string }),
-    });
-    if (!result.ok) { failures.push({ package: pkg, reason: result.reason, read_at: result.read_at }); continue; }
-    if (!record(result.value) || (result.value.vulns !== undefined && !Array.isArray(result.value.vulns))) {
-      failures.push({ package: pkg, reason: "invalid OSV response", read_at: result.read_at }); continue;
-    }
-    for (const entry of (result.value.vulns ?? []) as unknown[]) {
-      const parsed = parseVulnerability(entry, exploited);
-      if (parsed && !seen.has(parsed.id)) { seen.add(parsed.id); vulnerabilities.push(parsed); }
+    const query = { package: { ecosystem, name: pkg.name }, version: pkg.version };
+    let pageToken: string | undefined;
+    let failed = false;
+    for (let page = 1; page <= maxPages; page += 1) {
+      const body = JSON.stringify(pageToken === undefined ? query : { ...query, page_token: pageToken });
+      const result: ReadResult = await readJson(options.osvUrl ?? DEFAULT_OSV_URL, {
+        ...options,
+        // readJson owns validation, retries, timeouts and body limits. Only the
+        // outgoing request is adapted to the OSV query protocol.
+        fetch: (address, init) => options.fetch(address, {
+          ...init, method: "POST", headers: { ...init.headers, "content-type": "application/json" }, body,
+        } as typeof init & { body: string }),
+      });
+      if (!result.ok) { failures.push({ package: pkg, reason: result.reason, read_at: result.read_at }); failed = true; break; }
+      const next = record(result.value) ? result.value.next_page_token : undefined;
+      if (!record(result.value) || (result.value.vulns !== undefined && !Array.isArray(result.value.vulns))
+        || (next !== undefined && typeof next !== "string")) {
+        failures.push({ package: pkg, reason: "invalid OSV response", read_at: result.read_at }); failed = true; break;
+      }
+      for (const entry of (result.value.vulns ?? []) as unknown[]) {
+        const parsed = parseVulnerability(entry, exploited);
+        if (!parsed) {
+          failures.push({ package: pkg, reason: "invalid OSV vulnerability", read_at: result.read_at });
+          failed = true;
+          break;
+        }
+        if (!seen.has(parsed.id)) { seen.add(parsed.id); vulnerabilities.push(parsed); }
+      }
+      if (failed) break;
+      if (typeof next !== "string" || next === "") break;
+      if (page === maxPages) {
+        failures.push({ package: pkg, reason: "too many pages", read_at: result.read_at });
+        break;
+      }
+      pageToken = next;
     }
   }
   return { vulnerabilities, failures, unsupported, cisa: options.cisa };
