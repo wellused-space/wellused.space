@@ -130,7 +130,7 @@ describe("licenseAnswer", () => {
       asOf,
     );
     expect(reasonFor(answer.reasons, "spdx_id").text).toBe(
-      "The latest release is under the GPL-3.0 license.",
+      "The project is under the GPL-3.0 license.",
     );
     expect(reasonFor(answer.reasons, "copyleft").text).toBe(
       "The license has strong copyleft terms.",
@@ -174,8 +174,14 @@ describe("licenseAnswer", () => {
       "Whether it has OSI approval could not be read.",
     );
     expect(reasonFor(answer.reasons, "spdx_id").text).toBe(
-      "The latest release does not name a known license.",
+      "The project does not name a known license.",
     );
+    expect(
+      reasonFor(
+        licenseAnswer(project, makeFacts({ spdx_id: null }), asOf).reasons,
+        "spdx_id",
+      ).text,
+    ).toBe("The license of the project could not be read.");
     expect(reasonFor(answer.reasons, "copyleft").text).toBe(
       "The license has no copyleft terms.",
     );
